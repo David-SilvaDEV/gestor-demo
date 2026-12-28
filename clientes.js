@@ -32,7 +32,7 @@ const falta = t => `<span class="falta">${t}</span>`;
 /* Lista */
 function clientes() {
   const k = LISTAS[U.lista], r = R(), s = G(U.per);
-  return aviso1 + `<div class="cab"><h1>Clientes</h1>${r.crea ? b('dlg', 'persona', svg(I.mas) + { cli: 'Nuevo cliente', pro: 'Nuevo prospecto', col: 'Nuevo colaborador' }[k], 'btn lleno') : ''}</div>
+  return cabeza() + `<div class="cab"><h1>Clientes</h1>${r.crea ? b('dlg', 'persona', svg(I.mas) + { cli: 'Nuevo cliente', pro: 'Nuevo prospecto', col: 'Nuevo colaborador' }[k], 'btn lleno') : ''}</div>
   <div class="listas">${seg('tabs', Object.keys(LISTAS), U.lista, 'lista', 'Lista')}</div>
   <div class="barra"><div class="busca">${svg(I.busca)}<input class="campo" data-q="cq" type="search" placeholder="Nombre, teléfono o Instagram" aria-label="Buscar personas" value="${esc(U.cq)}"></div>${k === 'cli' ? seg('lineas', LINEAS, U.linea, 'linea', 'Línea') : ''}</div>
   ${k === 'cli' ? tablaClientes(s) : tablaOtros(k)}`;
@@ -60,20 +60,19 @@ function tablaOtros(k) {
 
 /* Ficha */
 function ficha() {
-  const g = G(U.per), r = R(), l = suyos(g), a = ayuda(g), v = P(U.vuelve), d = debe(g), t = U.ptab;
+  const g = G(U.per), r = R(), l = suyos(g), a = ayuda(g), d = debe(g), t = U.ptab, reg = suma(l.filter(cobra), regalado);
   const dl = f => `<dl>${f.map(([x, y]) => `<div><dt>${x}</dt><dd>${y ? esc(y) : falta('Por completar')}</dd></div>`).join('')}</dl>`;
   const pro = (p, papel) => { const e = estPro(p); return `<li><button class="deper" data-a="abrir" data-x="${p.id}"><b>${esc(p.n)}</b>${svg(I.der)}<span class="est c-${e}">${ico(e)}${esc(frasePro(p))}</span>${barra(pct(p.can), e)}${papel ? `<span class="suave">${esc(papel)}</span>` : pago(p)}</button></li>`; };
   const T = {
     Resumen: () => `<div class="dos"><div><h2>Datos</h2>${dl([['Nombre', g.n], ['Teléfono', g.tel], ['Correo', g.mail], ['Instagram', g.ig], ['Ciudad', g.ciudad]])}</div>
-      <div><h2>Relación con Deities</h2>${dl([['Listas', Object.keys(UNO).filter(k => g[k]).map(k => UNO[k]).join(', ')], ['Proyectos activos', String(abiertos(l))], ['Debe', d ? plata(d) : 'Nada'], ['Evaluación', g.ev || 'Sin evaluar'], ['Último contacto', ultimo(g)]])}</div></div>`,
+      <div><h2>Relación con Deities</h2>${dl([['Listas', Object.keys(UNO).filter(k => g[k]).map(k => UNO[k]).join(', ')], ['Proyectos activos', String(abiertos(l))], ['Debe', d ? plata(d) : 'Nada'], ...(reg ? [['Cortesías recibidas', plata(reg)]] : []), ['Evaluación', g.ev || 'Sin evaluar'], ['Último contacto', ultimo(g)]])}</div></div>`,
     Proyectos: () => `<section><div class="sub"><h2>${l.length ? cuenta(l.length, 'proyecto', 'proyectos') : 'Proyectos'}</h2>${r.crea ? b('nuevo', g.id, svg(I.mas) + 'Nuevo proyecto', 'btn ch lleno') : ''}</div>${l.length ? `<ul class="lista">${l.map(p => pro(p)).join('')}</ul>` : nada('Todavía no tiene proyectos propios en el gestor.')}</section>
       ${a.length ? `<section><div class="sub"><h2>Colabora en</h2></div><ul class="lista">${a.map(p => pro(p, p.col.find(c => c[0] === g.id)[1])).join('')}</ul></section>` : ''}
       ${g.ant.length ? `<section><div class="sub"><h2>Antes del gestor</h2></div><ul class="lista">${g.ant.map(x => `<li><b>${esc(x[0])}</b><span class="der">${x[2]}</span><span class="suave">${x[1]}</span><span class="der suave">${hace(x[3])}</span></li>`).join('')}</ul></section>` : ''}`,
     Historial: () => `<section><div class="sub"><h2>Lo que ha pasado</h2></div>${g.h.length ? `<ul class="lista">${g.h.map(h => `<li><b>${esc(h[1])}</b><span class="der suave">${hace(h[0])}</span><span>${esc(h[2])}</span><span class="der suave">${h[3]}</span></li>`).join('')}</ul>` : nada('Todavía no hay nada anotado.')}</section>`,
     Contactos: () => `<section><div class="sub"><h2>Personas relacionadas</h2>${b('dlg', `contacto|${g.id}`, 'Agregar contacto')}</div>${g.k.length ? `<ul class="lista">${g.k.map(k => `<li><b>${esc(k[0])}</b><span class="der">${esc(k[1])}</span><span class="suave">${esc(k[2]) || 'Sin teléfono'}</span></li>`).join('')}</ul>` : nada('Agrega aquí a su mánager, abogado o quien lo represente.')}</section>`,
   };
-  return aviso1 + `<div class="ficha"><button class="volver" data-a="volverper" data-x="">${svg(I.izq)}${v ? esc(v.n) : U.lista}</button>
-    <div class="portada">${foto(g)}<div class="txt"><h1>${esc(nom(g))}</h1><div class="datos">${estG(g)}<span class="suave">${esc(g.a ? `${g.n}, ${g.d.toLowerCase()}` : g.d)}</span></div></div>
+  return cabeza() + `<div class="ficha"><div class="portada">${foto(g)}<div class="txt"><h1>${esc(nom(g))}</h1><div class="datos">${estG(g)}<span class="suave">${esc(g.a ? `${g.n}, ${g.d.toLowerCase()}` : g.d)}</span></div></div>
     <div class="acciones">${b('dlg', `anotar|${g.id}`, 'Anotar comunicación', 'btn lleno')}${b('dlg', `editar|${g.id}`, 'Editar', 'btn hueco')}${pasos(g)}</div></div>
     ${seg('tabs', TABS, t, 'ptab', 'Secciones de la ficha')}<div class="hoja">${T[t]()}</div></div>`;
 }
@@ -89,7 +88,7 @@ Object.assign(DLG, {
     go(d) {
       const n = d.get('n').trim(), k = d.get('k'); if (!n) throw 'Escribe el nombre.';
       const g = enLista(persona0(++S.n, n, d.get('a').trim(), d.get('d').trim() || 'Persona', { tel: d.get('tel').trim(), h: [[iso(), 'Ficha', `${UNO[k]} registrado.`, 'Automático']] }), k);
-      S.gente.unshift(g); Object.assign(U, { vista: 'ficha', per: g.id, ptab: 'Resumen', vuelve: 0, sel: 0, lista: Object.keys(LISTAS).find(t => LISTAS[t] === k) }); return ['Persona guardada', 1];
+      S.gente.unshift(g); Object.assign(U, { vista: 'ficha', per: g.id, ptab: 'Resumen', sel: 0, lista: Object.keys(LISTAS).find(t => LISTAS[t] === k) }); return ['Persona guardada', 1];
     } }),
   editar: id => { const g = G(id), v = x => `value="${esc(g[x])}"`; return { t: 'Editar ficha', ok: 'Guardar',
     h: campo('n', 'Nombre completo o razón social', 'required ' + v('n')) + campo('a', 'Nombre artístico', v('a')) + campo('d', '¿Qué hace?', v('d')) + campo('tel', 'Teléfono o WhatsApp', 'type="tel" ' + v('tel')) + campo('mail', 'Correo', 'type="email" ' + v('mail')) + campo('ig', 'Instagram', v('ig')) + campo('ciudad', 'Ciudad', v('ciudad')) +
@@ -112,7 +111,6 @@ Object.assign(A, {
   lista: x => { U.lista = x; U.per = 0; pintar(); },
   limpiarc: () => { Object.assign(U, { linea: 'Todo', estado: 'todos', cq: '' }); pintar(); },
   verper: x => { U.per = U.per === +x ? 0 : +x; pintar(); $(`.cfila[data-x="${x}"]`)?.focus({ preventScroll: true }); },
-  // "ficha|proyecto" recuerda desde qué proyecto se llegó, para poder volver.
-  ficha: x => { const [g, p] = x.split('|').map(Number); $('#dlg').close(); Object.assign(U, { vista: 'ficha', per: g, ptab: p ? 'Proyectos' : 'Resumen', vuelve: p || 0, desde: 0, sel: 0 }); pintar(true); },
-  volverper: () => { const p = P(U.vuelve); Object.assign(U, p ? { vista: 'proyectos', sel: p.id } : { vista: 'clientes', sel: 0 }, { per: 0, vuelve: 0 }); pintar(true); },
+  // "ficha|proyecto": si se llega desde un proyecto, abre en Proyectos.
+  ficha: x => { const [g, p] = x.split('|').map(Number); $('#dlg').close(); Object.assign(U, { vista: 'ficha', per: g, ptab: p ? 'Proyectos' : 'Resumen', sel: 0 }); pintar(true); },
 });

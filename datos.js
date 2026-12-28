@@ -4,11 +4,12 @@ const PROPIO = 'Nilo Sur'; // nombre artístico del dueño, que también graba
 const persona0 = (id, n, a, d, x = {}) => ({ id, n, a, d, tel: '', mail: '', ig: '', ciudad: '', e: '', ev: '', h: [], k: [], ant: [], ...x });
 const iso = (n = 0) => { const d = new Date(); d.setDate(d.getDate() + n); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-'); };
 
-// Fases en el orden en que se trabajan. enc = encargado que se propone al crear.
+// Fases en el orden en que se trabajan. Se propone al crear: encargado y lugar.
 const FASES = {
-  comp: ['Composición', 1], arr: ['Arreglos', 3], pista: ['Pista', 2], inst: ['Instrumentos', 3],
-  voz: ['Voces', 1], mez: ['Mezcla', 1], mas: ['Máster', 1], ent: ['Entrega', 1],
+  comp: ['Composición', 1, ''], arr: ['Arreglos', 3, ''], pista: ['Pista', 2, 'Estación del productor'], inst: ['Instrumentos', 3, 'Estudio'],
+  voz: ['Voces', 1, 'Estudio'], mez: ['Mezcla', 1, 'Estudio'], mas: ['Máster', 1, 'Estudio'], ent: ['Entrega', 1, ''],
 };
+const LUGARES = ['Estudio', 'Estación del productor', 'Otro lugar'];
 const SERVICIOS = [
   ['comp', 'Composición', ['comp']], ['arr', 'Arreglos', ['arr']], ['pista', 'Pista', ['pista']],
   ['inst', 'Grabación de instrumentos', ['inst']], ['voz', 'Grabación de voces', ['voz']], ['mm', 'Mezcla y mastering', ['mez', 'mas']],
@@ -32,8 +33,9 @@ const EQUIPO = [
   { id: 5, n: 'Paula Mejía', rol: 'admin', d: 'Pagos y documentos' },
 ];
 
+// con = fase anterior con la que corre a la vez; vacío, espera a que termine todo lo anterior.
 function armarFases(claves) {
-  return Object.keys(FASES).filter(k => claves.includes(k) || k === 'ent').map(k => ({ k, st: 'pend', enc: [FASES[k][1]], esp: '', nota: '' }));
+  return Object.keys(FASES).filter(k => claves.includes(k) || k === 'ent').map(k => ({ k, st: 'pend', enc: [FASES[k][1]], lug: FASES[k][2], con: '', esp: '', nota: '' }));
 }
 function armarCancion(id, n, claves, lista, hechas = 0, actual, extra = {}) {
   const f = armarFases(claves);
@@ -42,6 +44,7 @@ function armarCancion(id, n, claves, lista, hechas = 0, actual, extra = {}) {
   const L = ENTREGA[lista];
   return { id, n, f, ent: L.map(t => [t, hechas >= f.length]), mez: [], due: '', ...extra };
 }
+const aLaVez = (c, k, con, st) => { Object.assign(c.f.find(f => f.k === k), { con, st }); return c; };
 function semilla() {
   const T = ['pista', 'voz', 'mez', 'mas'], C = armarCancion;
   return {
@@ -49,7 +52,7 @@ function semilla() {
     // Una sola ficha por persona. cli, pro y col dicen en qué listas aparece.
     gente: [
       persona0(1, 'Mariana Solano Ruiz', 'Marea', 'Cantante', { cli: 1, e: 'activo', ev: 'Excelente', tel: '300 000 0001', mail: 'marea@ejemplo.com', ig: '@marea.ejemplo', ciudad: 'Medellín',
-        h: [[iso(-1), 'WhatsApp', 'Pidió subir un poco la voz en el segundo tema.', 'Inició el cliente'], [iso(-8), 'Reunión', 'Escuchamos referencias en el estudio.', 'Inició Deities'], [iso(-9), 'Pago', 'Abonó $360.000 a Luz de enero.', 'Automático'], [iso(-10), 'Proyecto', 'Se creó Luz de enero.', 'Automático']],
+        h: [[iso(-1), 'WhatsApp', 'Pidió subir un poco la voz en el segundo tema.', 'Inició el cliente'], [iso(-8), 'Reunión', 'Escuchamos referencias en el estudio.', 'Inició Deities'], [iso(-9), 'Pago', 'Abonó $360.000 a Luz de enero.', 'Automático'], [iso(-10), 'Cortesía', 'Voces de Luz de enero, por $240.000.', 'Automático'], [iso(-10), 'Proyecto', 'Se creó Luz de enero.', 'Automático']],
         k: [['Laura Peña', 'Mánager', '300 000 0009']], ant: [['Voces para demo', 'Estudio', 'Terminado', iso(-87)]] }),
       persona0(2, 'Andrés Cifuentes', 'Cifu', 'Cantante', { cli: 1, e: 'reactivar', ev: 'Bueno', tel: '300 000 0002', ig: '@cifu.ejemplo',
         h: [[iso(-34), 'Llamada', 'Quedó de enviar la voz guía.', 'Inició Deities'], [iso(-35), 'Proyecto', 'Se creó Nadie contesta.', 'Automático']], ant: [['Grabación de guitarras', 'Estudio', 'Terminado', iso(-60)]] }),
@@ -66,8 +69,8 @@ function semilla() {
       persona0(11, 'Iván Tello', 'Telúrico', 'Productor', { col: 1, tel: '300 000 0013' }),
     ],
     pro: [
-      { id: 1, n: 'Luz de enero', tipo: 'Sencillo', de: 'Estudio', asume: 'Cliente', cli: 1, art: 'Marea', precio: 1200000, motivo: '', due: iso(12), col: [[10, 'Coros']],
-        can: [C(11, 'Luz de enero', T, 'full', 1, { st: 'proc' })],
+      { id: 1, n: 'Luz de enero', tipo: 'Sencillo', de: 'Estudio', asume: 'Cliente', cli: 1, art: 'Marea', precio: 1200000, regalos: [['voz', 240000]], motivo: '', due: iso(12), col: [[10, 'Coros']],
+        can: [aLaVez(C(11, 'Luz de enero', T, 'full', 0, { st: 'proc' }), 'voz', 'pista', 'proc')],
         abonos: [{ id: 1, v: 360000, f: iso(-9), m: 'Nequi', r: 'DEI-2026-0016' }],
         pagos: [{ w: 2, v: 250000, p: 125000 }], gastos: [],
         docs: [['Contrato', 'Contrato de producción', '', iso(-10)]], trab: [['Letra y referencia', '', iso(-9)]] },
