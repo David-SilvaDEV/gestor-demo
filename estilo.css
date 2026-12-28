@@ -60,20 +60,24 @@ h2 { font-size: 1.25rem; font-weight: 650; letter-spacing: -.022em; }
 .seg svg { width: 1.05rem; height: 1.05rem; }
 
 /* Acceso */
-#acceso { min-height: 100vh; min-height: 100svh; display: grid; background: #050505; color: #f5f0e6; }
+#acceso { min-height: 100vh; min-height: 100svh; display: grid; background: var(--fondo); color: var(--texto); }
 #acceso img.arte { width: 100%; height: 36vh; height: 36svh; object-fit: cover; object-position: 50% 82%; filter: brightness(1.5); mask-image: linear-gradient(#000 55%, transparent); }
 #acceso form { width: min(26rem, 100%); margin: 0 auto; padding: .5rem 1.5rem 3rem; text-align: center; }
 #acceso .marca { font: 600 3.25rem/1 var(--serif); letter-spacing: -.02em; }
-#acceso p { margin: .5rem 0 2rem; font-size: 1.125rem; color: #aba294; }
-#acceso .campos { overflow: hidden; background: #1a1815; border-radius: var(--r-grupo); text-align: left; }
+#acceso p { margin: .5rem 0 2rem; font-size: 1.125rem; color: var(--suave); }
+#acceso .campos { overflow: hidden; background: var(--panel); border-radius: var(--r-grupo); text-align: left; }
 #acceso label { display: grid; grid-template-columns: 6.25rem minmax(0, 1fr); align-items: center; padding-left: 1.1rem; }
-#acceso label + label { box-shadow: inset 1.1rem 0 #1a1815, inset 0 1px #332f29; }
-#acceso input { width: 100%; height: 3.25rem; padding-right: 1rem; background: none; border: 0; color: #f5f0e6; outline-offset: -3px; border-radius: var(--r-campo); }
-#acceso .btn { width: 100%; min-height: 3.1rem; margin-top: 1.25rem; background: #d3ab70; color: #17120b; }
+#acceso label + label { box-shadow: inset 1.1rem 0 var(--panel), inset 0 1px var(--linea); }
+#acceso input { width: 100%; height: 3.25rem; padding-right: 1rem; background: none; border: 0; color: var(--texto); outline-offset: -3px; border-radius: var(--r-campo); }
+#acceso .btn { width: 100%; min-height: 3.1rem; margin-top: 1.25rem; background: var(--bronce); color: var(--sobre-bronce); }
 @media (min-width: 56rem) {
   #acceso { grid-template-columns: 1.1fr 1fr; align-items: center; }
   #acceso img.arte { height: 100vh; height: 100svh; object-position: 50% 60%; mask-image: linear-gradient(90deg, #000 65%, transparent); }
 }
+
+/* En claro, la foto negra termina en un borde limpio; difuminada se ve sucia. */
+[data-modo=claro] #acceso img.arte { mask-image: none; }
+@media (max-width: 55.99rem) { [data-modo=claro] #acceso img.arte { margin-bottom: 1.5rem; } }
 
 /* Estructura */
 #app { min-height: 100vh; min-height: 100svh; }
@@ -221,7 +225,7 @@ textarea.campo { height: auto; padding: .7rem 1rem; font: inherit; color: inheri
 #aviso:empty { display: none; } #aviso button { min-height: 2.4rem; padding: 0 .9rem; border-radius: 99px; background: transparent; background: color-mix(in srgb, var(--fondo) 16%, transparent); color: inherit; font-weight: 600; }
 .viendo #aviso { bottom: 5.5rem; }
 .pie .btn { width: 100%; margin-bottom: .6rem; } .pie small { display: block; text-align: center; margin-top: .7rem; font-size: .8125rem; color: var(--suave); }
-#acceso small { display: block; margin-top: 1.5rem; font-size: .875rem; color: #aba294; }
+#acceso small { display: block; margin-top: 1.5rem; font-size: .875rem; color: var(--suave); }
 .atender { margin-top: 1.75rem; display: grid; gap: .6rem; }
 /* Inicio: lo que ya funciona, lo que espera respuesta y lo que viene */
 .listos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
