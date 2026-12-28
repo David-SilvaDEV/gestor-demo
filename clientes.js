@@ -43,7 +43,7 @@ function tablaClientes(s) {
   return `<div class="estados" role="group" aria-label="Estado">${[['todos', ['Todos']], ...Object.entries(ESTADOS)].map(([e, v]) => `<button data-a="estado" data-x="${e}" aria-pressed="${U.estado === e}">${v[0]}<span>${e === 'todos' ? base.length : base.filter(g => g.e === e).length}</span></button>`).join('')}</div>
   <div class="zona ${s ? 'conper' : ''}">${ver.length ? `<div><div class="cfila titulos"><span>Cliente</span><span>Proyectos</span><span>Estado</span><span>Evaluación</span><span>Último contacto</span></div><div class="grupo">${ver.map(g => {
     const l = suyos(g), t = l.length + g.ant.length;
-    return `<button class="cfila" data-a="verper" data-x="${g.id}" aria-pressed="${g.id === U.per}"><span class="persona">${foto(g)}<span><b>${esc(nom(g))}</b><i>${esc(g.a ? g.n : g.d)}</i></span></span>
+    return `<button class="cfila tinte e-${g.e}" data-a="verper" data-x="${g.id}" aria-pressed="${g.id === U.per}"><span class="persona">${foto(g)}<span><b>${esc(nom(g))}</b><i>${esc(g.a ? g.n : g.d)}</i></span></span>
     <span class="oc">${t ? `${abiertos(l)} de ${t} activos` : 'Ninguno'}</span>${estG(g)}<span class="oc">${g.ev || 'Sin evaluar'}</span><span class="oc suave">${ultimo(g)}</span></button>`; }).join('')}</div></div>`
     : `<div class="vacio"><img src="contacto.webp" alt=""><h2>Nadie coincide con esa búsqueda</h2><p class="suave">Prueba con otro nombre o quita los filtros.</p>${b('limpiarc', '', 'Quitar filtros')}</div>`}${s ? rapida(s) : ''}</div>`;
 }
@@ -62,7 +62,7 @@ function tablaOtros(k) {
 function ficha() {
   const g = G(U.per), r = R(), l = suyos(g), a = ayuda(g), d = debe(g), t = U.ptab, reg = suma(l.filter(cobra), regalado);
   const dl = f => `<dl>${f.map(([x, y]) => `<div><dt>${x}</dt><dd>${y ? esc(y) : falta('Por completar')}</dd></div>`).join('')}</dl>`;
-  const pro = (p, papel) => { const e = estPro(p); return `<li><button class="deper" data-a="abrir" data-x="${p.id}"><b>${esc(p.n)}</b>${svg(I.der)}<span class="est c-${e}">${ico(e)}${esc(frasePro(p))}</span>${barra(pct(p.can), e)}${papel ? `<span class="suave">${esc(papel)}</span>` : pago(p)}</button></li>`; };
+  const pro = (p, papel) => { const e = estPro(p); return `<li><button class="deper tinte c-${e}" data-a="abrir" data-x="${p.id}"><b>${esc(p.n)}</b>${svg(I.der)}<span class="est c-${e}">${ico(e)}${esc(frasePro(p))}</span>${barra(pct(p.can), e)}${papel ? `<span class="suave">${esc(papel)}</span>` : pago(p)}</button></li>`; };
   const T = {
     Resumen: () => `<div class="dos"><div><h2>Datos</h2>${dl([['Nombre', g.n], ['Teléfono', g.tel], ['Correo', g.mail], ['Instagram', g.ig], ['Ciudad', g.ciudad]])}</div>
       <div><h2>Relación con Deities</h2>${dl([['Listas', Object.keys(UNO).filter(k => g[k]).map(k => UNO[k]).join(', ')], ['Proyectos activos', String(abiertos(l))], ['Debe', d ? plata(d) : 'Nada'], ...(reg ? [['Cortesías recibidas', plata(reg)]] : []), ['Evaluación', g.ev || 'Sin evaluar'], ['Último contacto', ultimo(g)]])}</div></div>`,

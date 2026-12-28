@@ -216,17 +216,17 @@ function proyectos() {
   const ver = base.filter(p => (!U.est || estPro(p) === U.est) && (!U.pago || !r.dinero || estPago(p) === U.pago));
   return `<div class="${s ? 'tiene' : ''}">${cabeza()}
   <div class="cab"><h1>${r.propias ? 'Mis fases' : 'Proyectos'}</h1>${r.crea ? b('nuevo', '', svg(I.mas) + 'Nuevo proyecto', 'btn lleno') : ''}</div>
-  <div class="clave"><span>Cómo va</span><div>${Object.entries(EST).map(([k, v]) => b('est', k, svg(v[1]) + v[0] + `<small>${base.filter(p => estPro(p) === k).length}</small>`, 'chip c-' + k, `aria-pressed="${U.est === k}"`)).join('')}</div>
-  ${r.dinero ? `<span>Pago</span><div>${Object.entries(PAGO).map(([k, v]) => b('pago', k, svg(v[1]) + v[0] + `<small>${base.filter(p => estPago(p) === k).length}</small>`, 'chip', `aria-pressed="${U.pago === k}"`)).join('')}</div>` : ''}</div>
+  <div class="clave"><button class="plegar" data-a="clave" data-x="" aria-expanded="${!U.plegada}"><span>Colores y símbolos</span>${svg(I.der)}</button>${U.plegada ? (U.est || U.pago ? `<div class="activos">${U.est ? b('est', U.est, svg(EST[U.est][1]) + EST[U.est][0], 'chip c-' + U.est, 'aria-pressed="true"') : ''}${U.pago && r.dinero ? b('pago', U.pago, svg(PAGO[U.pago][1]) + PAGO[U.pago][0], 'chip', 'aria-pressed="true"') : ''}</div>` : '') : `<span>Cómo va</span><div>${Object.entries(EST).map(([k, v]) => b('est', k, svg(v[1]) + v[0] + `<small>${base.filter(p => estPro(p) === k).length}</small>`, 'chip c-' + k, `aria-pressed="${U.est === k}"`)).join('')}</div>
+  ${r.dinero ? `<span>Pago</span><div>${Object.entries(PAGO).map(([k, v]) => b('pago', k, svg(v[1]) + v[0] + `<small>${base.filter(p => estPago(p) === k).length}</small>`, 'chip', `aria-pressed="${U.pago === k}"`)).join('')}</div>` : ''}`}</div>
   <div class="barra"><div class="busca">${svg(I.busca)}<input class="campo" id="q" data-q="q" type="search" placeholder="Proyecto, artista o canción" aria-label="Buscar proyectos" value="${esc(U.q)}"></div>${r.dinero ? seg('quien', ['Todos', ...ASUME], U.asume, 'asume', 'Quién lo asume') : ''}</div>
   <div class="zona ${s ? 'con' : ''}"><div class="lst">${ver.length ? `<div class="grupo">${ver.map(fila).join('')}</div>` : `<div class="vacio"><img src="contacto.webp" alt=""><h2>No hay proyectos así</h2><p class="suave">Prueba con otro nombre o quita los filtros.</p>${b('limpiar', '', 'Quitar filtros')}</div>`}</div>${s ? `<section class="det" aria-label="Proyecto abierto">${detalle(s)}</section>` : ''}</div></div>`;
 }
 function fila(p) {
   const e = estPro(p), l = cans(p), var1 = l.length > 1, ab = U.abre[p.id], r = R();
-  return `<div class="pr"><button class="fila ${U.sel === p.id ? 'sel' : ''}" data-a="${var1 ? 'desplegar' : 'abrir'}" data-x="${p.id}" ${var1 ? `aria-expanded="${!!ab}"` : ''}><span class="bola c-${e}">${ico(e)}</span>
+  return `<div class="pr"><button class="fila tinte c-${e} ${U.sel === p.id ? 'sel' : ''}" data-a="${var1 ? 'desplegar' : 'abrir'}" data-x="${p.id}" ${var1 ? `aria-expanded="${!!ab}"` : ''}><span class="bola c-${e}">${ico(e)}</span>
   <span class="tit"><b>${esc(p.n)}</b><i>${esc(artista(p))}, ${var1 ? `${p.tipo === 'EP' ? 'EP' : p.tipo.toLowerCase()} de ${p.can.length} canciones` : p.tipo.toLowerCase()}</i></span>
   <span class="sit est c-${e}">${esc(frasePro(p))}</span>${barra(pct(l), e)}${r.dinero ? pago(p) : ''}<span class="fin">${r.dinero ? `<span class="etq">${p.asume}</span>` : ''}${svg(I.der)}</span></button>
-  ${var1 && ab ? `<div class="subs">${l.map(c => { const x = estCan(c, p); return `<button class="sub1" data-a="abrir" data-x="${p.id}|${c.id}"><b>${esc(c.n)}</b>${est(x, fraseCan(c, p))}${barra(pct([c]), x)}</button>`; }).join('')}${b('abrir', p.id, `Abrir ${p.tipo === 'EP' ? 'el EP' : p.tipo === 'Álbum' ? 'el álbum' : 'el proyecto'}`)}</div>` : ''}</div>`;
+  ${var1 && ab ? `<div class="subs">${l.map(c => { const x = estCan(c, p); return `<button class="sub1 tinte c-${x}" data-a="abrir" data-x="${p.id}|${c.id}"><b>${esc(c.n)}</b>${est(x, fraseCan(c, p))}${barra(pct([c]), x)}</button>`; }).join('')}${b('abrir', p.id, `Abrir ${p.tipo === 'EP' ? 'el EP' : p.tipo === 'Álbum' ? 'el álbum' : 'el proyecto'}`)}</div>` : ''}</div>`;
 }
 
 function detalle(p) {
@@ -397,6 +397,7 @@ const A = {
   ir: x => { Object.assign(U, { vista: x, sel: 0, per: 0 }); menu(false); pintar(true); },
   modo: x => { document.documentElement.dataset.modo = x; try { localStorage.setItem('modo', x); } catch {} pintar(); },
   est: x => { U.est = U.est === x ? '' : x; pintar(); }, pago: x => { U.pago = U.pago === x ? '' : x; pintar(); }, asume: x => { U.asume = x; pintar(); }, lista: x => { U.lista = x; pintar(); },
+  clave: () => { U.plegada = !U.plegada; try { localStorage.setItem('clave', U.plegada ? 'no' : ''); } catch {} pintar(); },
   limpiar: () => { Object.assign(U, { q: '', est: '', pago: '', asume: 'Todos' }); pintar(); },
   desplegar: x => { U.abre[x] = !U.abre[x]; pintar(); },
   abrir: x => { const [p, c] = x.split('|').map(Number); const nueva = U.sel !== p, otra = U.vista !== 'proyectos'; Object.assign(U, {  vista: 'proyectos', sel: p, tab: 'Avance' }); if (c || nueva) U.can = c || 0; pintar(otra); if (nueva && innerWidth < 960) scrollTo(0, 0); if (nueva && $('.det')) $('.det').scrollTop = 0; },
@@ -445,5 +446,6 @@ $('#dlg').addEventListener('close', () => { if (!$('#dlg').open) D = null; });
 const entrar = () => { Object.assign(U, { vista: 'inicio', sel: 0, per: 0 }); anotarPaso(true); $('#acceso').hidden = true; $('#app').hidden = false; };
 
 /* Arranque */
+try { U.plegada = localStorage.getItem('clave') === 'no'; } catch {}
 try { S = JSON.parse(localStorage.getItem(CLAVE)); } catch {}
 S = completar(S?.v === 1 ? S : semilla());
