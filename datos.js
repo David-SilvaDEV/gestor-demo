@@ -1,7 +1,7 @@
 // Datos inventados: ninguna de estas personas existe.
 const DIA = 864e5;
 const PROPIO = 'Nilo Sur'; // nombre artístico del dueño, que también graba
-const persona0 = (id, n, a, d, x = {}) => ({ id, n, a, d, tel: '', mail: '', ig: '', ciudad: '', e: '', ev: '', h: [], k: [], ant: [], ...x });
+const persona0 = (id, n, a, d, x = {}) => ({ id, n, a, d, tel: '', mail: '', ig: '', ciudad: '', e: '', ev: '', h: [], k: [], ant: [], cal: [], ...x });
 const iso = (n = 0) => { const d = new Date(); d.setDate(d.getDate() + n); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-'); };
 
 // Fases en el orden en que se trabajan. Se propone al crear: encargado y lugar.
@@ -64,8 +64,8 @@ function semilla() {
       persona0(6, 'Julián Mora', 'JM', 'Rapero', { cli: 1, e: 'inactivo', ev: 'Bueno', tel: '300 000 0006', h: [[iso(-160), 'Reunión', 'Recogió los archivos finales.', 'Inició el cliente']], ant: [['Beat y grabación', 'Estudio', 'Terminado', iso(-163)]] }),
       persona0(7, 'Ricardo Nieto', 'Niet0', 'DJ', { cli: 1, e: 'suspendido', ev: 'Muy difícil', h: [[iso(-67), 'Estado', 'Suspendido. Motivo: canceló con el trabajo hecho.', 'Automático'], [iso(-69), 'Llamada', 'Canceló el remix.', 'Inició el cliente']], ant: [['Remix', 'Estudio', 'Cancelado', iso(-69)]] }),
       persona0(8, 'Lucía Herrán', '', 'Cantante', { pro: 1, tel: '300 000 0010' }),
-      persona0(9, 'Mateo Quiroga', 'Quiro', 'Artista', { col: 1, tel: '300 000 0011', mail: 'quiro@ejemplo.com' }),
-      persona0(10, 'Sara Lemos', '', 'Coros', { col: 1, tel: '300 000 0012' }),
+      persona0(9, 'Mateo Quiroga', 'Quiro', 'Artista', { col: 1, tel: '300 000 0011', mail: 'quiro@ejemplo.com', cal: [{ p: 0, v: 'Excelente', t: 'Llega preparado y cumple las fechas.', f: iso(-40) }] }),
+      persona0(10, 'Sara Lemos', '', 'Coros', { col: 1, tel: '300 000 0012', cal: [{ p: 0, v: 'Bueno', t: '', f: iso(-70) }] }),
       persona0(11, 'Iván Tello', 'Telúrico', 'Productor', { col: 1, tel: '300 000 0013' }),
     ],
     pro: [
@@ -93,7 +93,7 @@ function semilla() {
         abonos: [], pagos: [{ w: 2, v: 750000, p: 200000 }], gastos: [['Cuerdas y baquetas', 85000, 'Mi bolsillo', iso(-12)]], docs: [], trab: [] },
       { id: 7, n: 'Para el grado', tipo: 'Sencillo', de: 'Estudio', asume: 'Cortesía', cli: 8, art: 'Lucía Herrán', precio: 0, motivo: '', due: iso(30), col: [],
         can: [C(71, 'Para el grado', T, 'full')], abonos: [], pagos: [], gastos: [], docs: [], trab: [] },
-      { id: 8, n: 'Función final', tipo: 'Sencillo', de: 'Estudio', asume: 'Cliente', cli: 5, art: 'Valentina Páez', precio: 420000, motivo: '', due: iso(-6), col: [],
+      { id: 8, n: 'Función final', tipo: 'Sencillo', de: 'Estudio', asume: 'Cliente', cli: 5, art: 'Valentina Páez', precio: 420000, motivo: '', due: iso(-6), col: [[10, 'Coros']],
         can: [C(81, 'Función final', ['mez', 'mas'], 'mezcla', 3, null, { mez: [['Primera mezcla', iso(-15), false], ['Menos reverberación', iso(-12), true]] })],
         abonos: [{ id: 3, v: 420000, f: iso(-18), m: 'Efectivo', r: 'DEI-2026-0013' }], pagos: [], gastos: [], docs: [['Factura', 'Recibo del pago completo', '', iso(-18)]], trab: [] },
     ],

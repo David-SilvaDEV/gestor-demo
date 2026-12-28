@@ -317,6 +317,14 @@ dt { color: var(--suave); } dd { text-align: right; overflow-wrap: anywhere; min
 .tinte:is(.sel, [aria-pressed=true]) { --suave: color-mix(in srgb, var(--texto) 78%, var(--panel)); }
 .tinte .av > i { background: color-mix(in srgb, var(--texto) 13%, transparent); }
 
+/* Calificación */
+.cali { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; font-size: .9375rem; } .lista .persona + .cali { padding-left: 3.65rem; } .lista .cali + .acciones { padding: .1rem 0 .2rem 3.65rem; }
+.elegir { display: grid; margin-top: 1rem; max-height: 12.5rem; overflow-y: auto; background: var(--fondo); border-radius: var(--r-campo); }
+.elegir button { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.25rem; padding: .45rem 1rem; outline-offset: -3px; font-size: .9375rem; } .elegir button + button { border-top: 1px solid var(--linea); }
+.elegir button:hover { background: color-mix(in srgb, var(--relleno) 55%, transparent); }
+.elegir b, .elegir i { display: block; font-style: normal; } .elegir b { font-weight: 600; } .elegir i { font-size: .875rem; color: var(--suave); }
+@media (max-width: 30rem) { .lista .cali + .acciones { padding-left: 0; } }
+
 /* Avisos */
 #campana { position: fixed; z-index: 25; top: .9rem; right: clamp(1.25rem, 3vw, 3rem); background: var(--relleno); color: var(--texto); }
 #campana b { position: absolute; top: -.2rem; right: -.3rem; min-width: 1.3rem; height: 1.3rem; padding: 0 .3rem; display: grid; place-items: center; border-radius: 99px; background: var(--c); color: var(--fondo); font-size: .75rem; font-weight: 700; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--fondo); }
