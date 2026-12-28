@@ -11,7 +11,7 @@
   let guardado = null; try { guardado = localStorage.getItem('modo'); } catch {}
   document.documentElement.dataset.modo = guardado || (matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'oscuro');
 </script>
-<link rel="stylesheet" href="estilo.css?v=5">
+<link rel="stylesheet" href="estilo.css?v=6">
 </head>
 <body>
 
@@ -44,8 +44,8 @@
 <div id="aviso" role="status"></div>
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <!-- El número tras ?v= cambia en cada publicación, para que el navegador no mezcle archivos viejos. -->
-<script src="datos.js?v=5"></script>
-<script src="app.js?v=5"></script>
-<script src="clientes.js?v=5"></script>
+<script src="datos.js?v=6"></script>
+<script src="app.js?v=6"></script>
+<script src="clientes.js?v=6"></script>
 </body>
 </html>

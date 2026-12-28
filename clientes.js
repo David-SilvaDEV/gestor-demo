@@ -23,6 +23,22 @@ const hace = f => {
 const ultimo = g => { const h = g.h.find(h => MEDIOS.includes(h[1])); return h ? hace(h[0]) : 'Sin contacto'; };
 const cuenta = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
+/* Calificación de colaboradores: solo la ve el dueño. Una por proyecto; p = 0 es una calificación general. */
+const ESTRELLA = '<path d="m12 3.500 2.600 5.400 5.900.800-4.300 4.100 1.100 5.900L12 16.800l-5.300 2.900 1.100-5.900L3.500 9.700l5.900-.800z"/>';
+const califEn = (g, p) => g.cal.find(c => c.p === p);
+const califica = g => g.cal.length ? EVALUA[Math.round(suma(g.cal, c => EVALUA.indexOf(c.v)) / g.cal.length)] : '';
+const TONO = { Excelente: 'ok', Bueno: 'proc', Regular: 'espera', 'Muy difícil': 'tarde' };
+const estrella = v => v ? `<span class="est c-${TONO[v]}">${svg(ESTRELLA)}${v}</span>` : '<span class="est c-pend">' + svg(ESTRELLA) + 'Sin calificar</span>';
+// Lo que se sabe de alguien al elegirlo para un proyecto.
+const resena = (n, conNombre) => {
+  const g = R().aprueba && busca(n); if (!g || !(g.col || g.cal.length)) return '';
+  const t = g.cal.find(c => c.t), v = califica(g); return `${conNombre ? nom(g) + ': ' : ''}${v || 'Sin calificar'}.${t ? ` Nota: ${t.t}` : ''}`;
+};
+const elegirCol = id => {
+  const l = S.gente.filter(g => g.col && !P(id).col.some(c => c[0] === g.id)), orden = g => g.cal.length ? EVALUA.indexOf(califica(g)) : 9;
+  return l.length ? `<div class="elegir">${l.sort((a, z) => orden(a) - orden(z)).map(g => `<button type="button" data-a="ponercol" data-x="${g.id}"><span><b>${esc(nom(g))}</b><i>${esc(g.d)}</i></span>${R().aprueba ? estrella(califica(g)) : ''}</button>`).join('')}</div>` : '';
+};
+
 /* Piezas */
 const foto = g => `<span class="foto" aria-hidden="true">${esc(nom(g)[0].toUpperCase())}</span>`;
 const estG = g => g.cli ? `<span class="est e-${g.e}">${svg(ESTADOS[g.e][1])}${ESTADOS[g.e][0]}</span>` : `<span class="etq">${UNO[g.pro ? 'pro' : 'col']}</span>`;
@@ -55,6 +71,7 @@ function tablaOtros(k) {
   const todos = S.gente.filter(g => g[k]), l = todos.filter(coincide);
   return `<p class="suave explica">${k === 'col' ? 'Artistas y productores externos que participan en un proyecto. Al pasarlos a otra lista, siguen apareciendo aquí.' : 'Personas interesadas que todavía no son clientes.'}</p>
   ${l.length ? `<ul class="lista">${l.map(g => { const n = suyos(g).length + ayuda(g).length; return `<li><button class="persona ancho" data-a="ficha" data-x="${g.id}">${foto(g)}<span><b>${esc(nom(g))}</b><i>${esc([g.d, g.tel || g.mail || 'Sin contacto'].join(', '))}</i></span><span class="der suave">${cuenta(n, 'proyecto', 'proyectos')}</span>${svg(I.der)}</button>
+  ${k === 'col' && R().aprueba ? `<div class="cali ancho">${estrella(califica(g))}${b('dlg', `calificar|${g.id}`, 'Calificar', 'enl', `aria-label="Calificar a ${esc(nom(g))}"`)}</div>` : ''}
   ${k === 'col' && (g.cli || g.pro) || R().crea ? `<div class="acciones ancho">${k === 'col' && g.cli ? '<span class="etq">Ya es cliente</span>' : k === 'col' && g.pro ? '<span class="etq">Ya es prospecto</span>' : ''}${pasos(g)}</div>` : ''}</li>`; }).join('')}</ul>` : nada(todos.length ? 'Nadie coincide con esa búsqueda.' : 'Esta lista está vacía.')}`;
 }
 
@@ -65,7 +82,7 @@ function ficha() {
   const pro = (p, papel) => { const e = estPro(p); return `<li><button class="deper tinte c-${e}" data-a="abrir" data-x="${p.id}"><b>${esc(p.n)}</b>${svg(I.der)}<span class="est c-${e}">${ico(e)}${esc(frasePro(p))}</span>${barra(pct(p.can), e)}${papel ? `<span class="suave">${esc(papel)}</span>` : pago(p)}</button></li>`; };
   const T = {
     Resumen: () => `<div class="dos"><div><h2>Datos</h2>${dl([['Nombre', g.n], ['Teléfono', g.tel], ['Correo', g.mail], ['Instagram', g.ig], ['Ciudad', g.ciudad]])}</div>
-      <div><h2>Relación con Deities</h2>${dl([['Listas', Object.keys(UNO).filter(k => g[k]).map(k => UNO[k]).join(', ')], ['Proyectos activos', String(abiertos(l))], ['Debe', d ? plata(d) : 'Nada'], ...(reg ? [['Cortesías recibidas', plata(reg)]] : []), ['Evaluación', g.ev || 'Sin evaluar'], ['Último contacto', ultimo(g)]])}</div></div>`,
+      <div><h2>Relación con Deities</h2>${dl([['Listas', Object.keys(UNO).filter(k => g[k]).map(k => UNO[k]).join(', ')], ['Proyectos activos', String(abiertos(l))], ['Debe', d ? plata(d) : 'Nada'], ...(reg ? [['Cortesías recibidas', plata(reg)]] : []), ...(g.cli ? [['Evaluación', g.ev || 'Sin evaluar']] : []), ['Último contacto', ultimo(g)]])}</div></div>${g.col && r.aprueba ? `<section><div class="sub"><h2>Como colaborador</h2>${b('dlg', `calificar|${g.id}`, 'Calificar')}<p>Solo tú ves esto.</p></div>${g.cal.length ? `<ul class="lista">${g.cal.map(c => `<li>${estrella(c.v)}<span class="der suave">${hace(c.f)}</span><span class="ancho">${esc(c.p ? P(c.p)?.n || 'Proyecto anterior' : 'General')}</span>${c.t ? `<span class="suave ancho">${esc(c.t)}</span>` : ''}</li>`).join('')}</ul>` : nada('Todavía no tiene calificaciones.')}</section>` : ''}`,
     Proyectos: () => `<section><div class="sub"><h2>${l.length ? cuenta(l.length, 'proyecto', 'proyectos') : 'Proyectos'}</h2>${r.crea ? b('nuevo', g.id, svg(I.mas) + 'Nuevo proyecto', 'btn ch lleno') : ''}</div>${l.length ? `<ul class="lista">${l.map(p => pro(p)).join('')}</ul>` : nada('Todavía no tiene proyectos propios en el gestor.')}</section>
       ${a.length ? `<section><div class="sub"><h2>Colabora en</h2></div><ul class="lista">${a.map(p => pro(p, p.col.find(c => c[0] === g.id)[1])).join('')}</ul></section>` : ''}
       ${g.ant.length ? `<section><div class="sub"><h2>Antes del gestor</h2></div><ul class="lista">${g.ant.map(x => `<li><b>${esc(x[0])}</b><span class="der">${x[2]}</span><span class="suave">${x[1]}</span><span class="der suave">${hace(x[3])}</span></li>`).join('')}</ul></section>` : ''}`,
@@ -102,6 +119,9 @@ Object.assign(DLG, {
     } }; },
   anotar: id => ({ t: 'Anotar comunicación', ok: 'Guardar', h: ops('m', 'Medio', MEDIOS, 'WhatsApp') + ops('i', '¿Quién inició?', [['el cliente', nom(G(id)).replace(/[<>&"]/g, '')], ['Deities', 'Deities']], 'el cliente') + campo('t', '¿De qué se habló?', 'required'),
     go(d) { const g = G(id), i = d.get('i'); g.h.unshift([iso(), d.get('m'), d.get('t').trim(), 'Inició ' + (i === 'el cliente' && !g.cli ? nom(g) : i)]); if (i !== 'Deities' && ['reactivar', 'inactivo'].includes(g.e)) g.e = 'activo'; U.ptab = 'Historial'; return 'Comunicación anotada'; } }),
+  calificar: (id, pid) => { const g = G(id), l = ayuda(g).concat(suyos(g).filter(p => p.col.some(c => c[0] === g.id))), c = califEn(g, +pid || 0); return { t: `Calificar a ${nom(g)}`, s: 'Solo tú ves esto. Ni el productor ni el colaborador lo ven.', ok: 'Guardar',
+    h: (pid ? `<p class="nota">Por su trabajo en ${esc(P(pid).n)}.</p>` : l.length ? ops('p', '¿Por cuál trabajo?', [[0, 'En general'], ...l.map(p => [p.id, esc(p.n)])], 0) : '') + ops('v', '¿Cómo fue trabajar con esta persona?', EVALUA, c?.v || '') + `<label>Nota (opcional)<textarea class="campo" name="t" id="f-t" rows="2" placeholder="Puntualidad, calidad, trato">${esc(c?.t || '')}</textarea></label>`,
+    go(d) { const v = d.get('v'), p = +(pid || d.get('p') || 0); if (!v) throw 'Elige una calificación.'; const z = G(id); z.cal = [{ p, v, t: d.get('t').trim(), f: iso() }, ...z.cal.filter(c => c.p !== p)]; return `Calificaste a ${nom(z)}`; } }; },
   contacto: id => ({ t: 'Agregar contacto', ok: 'Agregar', h: campo('n', 'Nombre', 'required') + campo('p', '¿Qué es?', 'placeholder="Mánager, abogado, contador"') + campo('tel', 'Teléfono (opcional)', 'type="tel"'),
     go(d) { G(id).k.push([d.get('n').trim(), d.get('p').trim() || 'Contacto', d.get('tel').trim()]); return 'Contacto agregado'; } }),
 });
