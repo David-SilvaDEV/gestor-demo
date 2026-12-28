@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Demostración | Gestor Deities</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="logo-ds.webp">
+<script>
+  // Antes de pintar, para que no parpadee el modo equivocado.
+  let guardado = null; try { guardado = localStorage.getItem('modo'); } catch {}
+  document.documentElement.dataset.modo = guardado || (matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'oscuro');
+</script>
+<style>
+@font-face { font-family: Inter; src: url(inter-latin-opsz-normal.woff2) format('woff2'); font-weight: 100 900; }
+@font-face { font-family: Newsreader; src: url(newsreader-latin-opsz-normal.woff2) format('woff2'); font-weight: 200 800; }
+
+:root {
+  --sans: -apple-system, BlinkMacSystemFont, Inter, 'Segoe UI', sans-serif;
+  --serif: Newsreader, 'New York', Georgia, serif;
+  --ease: cubic-bezier(.32, .72, 0, 1);
+  --r-campo: 12px; --r-grupo: 18px; --r-hoja: 26px;
+}
+/* El bronce es el único color de acción, como el azul en los sistemas de Apple. */
+[data-modo=oscuro] {
+  color-scheme: dark;
+  --fondo: #0a0908; --panel: #1a1815; --relleno: #282520; --pulgar: #57503f; --cristal: rgb(28 26 22 / .78);
+  --linea: #332f29; --texto: #f5f0e6; --suave: #aba294;
+  --bronce: #d3ab70; --sobre-bronce: #17120b;
+  --verde: #86c49a; --azul: #8fb7e3; --gris: #aba294; --rojo: #eb9a8c;
+  --sombra: 0 24px 70px rgb(0 0 0 / .6);
+}
+[data-modo=claro] {
+  color-scheme: light;
+  --fondo: #f3efe7; --panel: #fffdf9; --relleno: #e6dfd2; --pulgar: #fffdf9; --cristal: rgb(255 253 249 / .8);
+  --linea: #e6dfd3; --texto: #1c1814; --suave: #625a4d;
+  --bronce: #7f5520; --sobre-bronce: #fffdf9;
+  --verde: #22653b; --azul: #245a92; --gris: #625a4d; --rojo: #a1332a;
+  --sombra: 0 24px 70px rgb(70 50 20 / .22);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scrollbar-color: var(--pulgar) transparent; }
+body { background: var(--fondo); color: var(--texto); font: 400 1rem/1.45 var(--sans); letter-spacing: -.011em; -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; letter-spacing: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; text-align: inherit; -webkit-tap-highlight-color: transparent; }
+ul { list-style: none; }
+[hidden] { display: none !important; }
+svg { flex: none; width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--bronce) 70%, transparent); outline-offset: 2px; }
+main:focus-visible { outline: none; }
+::selection { background: var(--bronce); color: var(--sobre-bronce); }
+h1 { font-size: clamp(2rem, 3.4vw, 2.5rem); font-weight: 700; letter-spacing: -.035em; line-height: 1.1; }
+h2 { font-size: 1.25rem; font-weight: 650; letter-spacing: -.022em; }
+.suave { color: var(--suave); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 2.75rem; padding: 0 1.25rem; border-radius: 999px; font-weight: 550; white-space: nowrap; transition: filter .2s, transform .35s var(--ease), background-color .2s; }
+.btn:active { transform: scale(.96); }
+.btn:disabled { color: var(--suave); cursor: default; }
+.lleno { background: var(--bronce); color: var(--sobre-bronce); }
+.lleno:hover { filter: brightness(1.1); }
+.hueco { background: var(--relleno); }
+.hueco:hover:enabled { background: color-mix(in srgb, var(--relleno) 85%, var(--texto)); }
+.icono { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; border-radius: 50%; color: var(--suave); }
+.icono:hover { color: var(--texto); }
+.rapida .icono { width: 2.25rem; height: 2.25rem; background: var(--relleno); }
+.rapida .icono svg { width: 1rem; height: 1rem; stroke-width: 2.2; }
+
+/* Control por segmentos: el fondo se desliza hasta la opción elegida. */
+.seg { --n: 2; --i: 0; position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); padding: 3px; background: var(--relleno); border-radius: 999px; }
+.seg::before { content: ''; position: absolute; z-index: -1; inset: 3px auto 3px 3px; width: calc((100% - 6px) / var(--n)); border-radius: 999px; background: var(--pulgar); box-shadow: 0 1px 2px rgb(0 0 0 / .12), 0 3px 10px rgb(0 0 0 / .12); transform: translateX(calc(var(--i) * 100%)); transition: transform .4s var(--ease); }
+.seg button { display: flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.4rem; padding: 0 1rem; border-radius: 999px; font-size: .9375rem; color: var(--texto); }
+.seg [aria-pressed=true], .seg [aria-selected=true] { font-weight: 600; }
+.seg svg { width: 1.05rem; height: 1.05rem; }
+
+/* Acceso */
+#acceso { min-height: 100svh; display: grid; background: #050505; color: #f5f0e6; }
+#acceso img.arte { width: 100%; height: 36svh; object-fit: cover; object-position: 50% 82%; filter: brightness(1.5); mask-image: linear-gradient(#000 55%, transparent); }
+#acceso form { width: min(26rem, 100%); margin: 0 auto; padding: .5rem 1.5rem 3rem; text-align: center; }
+#acceso .marca { font: 600 3.25rem/1 var(--serif); letter-spacing: -.02em; }
+#acceso p { margin: .5rem 0 2rem; font-size: 1.125rem; color: #aba294; }
+#acceso .campos { background: #1a1815; border-radius: var(--r-grupo); text-align: left; }
+#acceso label { display: grid; grid-template-columns: 6.25rem minmax(0, 1fr); align-items: center; padding-left: 1.1rem; }
+#acceso label + label { box-shadow: inset 1.1rem 0 #1a1815, inset 0 1px #332f29; }
+#acceso input { width: 100%; height: 3.25rem; padding-right: 1rem; background: none; border: 0; color: #f5f0e6; outline-offset: -3px; border-radius: var(--r-campo); }
+#acceso .btn { width: 100%; min-height: 3.1rem; margin-top: 1.25rem; background: #d3ab70; color: #17120b; }
+@media (min-width: 56rem) {
+  #acceso { grid-template-columns: 1.1fr 1fr; align-items: center; }
+  #acceso img.arte { height: 100svh; object-position: 50% 60%; mask-image: linear-gradient(90deg, #000 65%, transparent); }
+}
+
+/* Estructura */
+#app { min-height: 100svh; }
+.lado { position: fixed; z-index: 30; inset: .75rem auto .75rem .75rem; width: 15.5rem; display: flex; flex-direction: column; padding: 1rem .7rem .7rem; background: var(--cristal); border-radius: 22px; box-shadow: 0 8px 30px rgb(0 0 0 / .08); backdrop-filter: blur(30px) saturate(1.6); overflow-y: auto; scrollbar-width: none; }
+.logo { display: flex; align-items: center; gap: .65rem; min-height: 2.75rem; padding: 0 .6rem; margin-bottom: 1rem; font: 600 1.25rem var(--serif); letter-spacing: .04em; }
+.logo img { width: 2.1rem; height: auto; }
+[data-modo=oscuro] .logo img { filter: brightness(1.5); }
+.nav button { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 2.6rem; padding: 0 .75rem; border-radius: var(--r-campo); transition: background-color .2s; }
+.nav svg { color: var(--bronce); }
+.nav button:hover { background: color-mix(in srgb, var(--relleno) 55%, transparent); }
+.nav button[aria-current] { background: var(--relleno); font-weight: 600; }
+.nav button:has(small) { color: var(--suave); }
+.nav button:has(small) svg { color: inherit; }
+.nav small { margin-left: auto; font-size: .75rem; }
+.nav hr { border: 0; height: .75rem; }
+.pie { margin-top: auto; padding-top: 1rem; }
+.arriba { display: none; }
+main { margin-left: 16.25rem; padding: 2rem clamp(1.25rem, 3vw, 3rem) 4rem; }
+.aviso { display: table; margin-bottom: .75rem; font-size: .8125rem; color: var(--suave); }
+.cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
+
+/* Inicio */
+.modulos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr)); gap: .9rem; }
+.modulos button { display: flex; flex-direction: column; min-height: 9.5rem; padding: 1.15rem; background: var(--panel); border-radius: 22px; transition: transform .4s var(--ease); }
+.modulos button:hover { transform: scale(1.015); }
+.modulos button:active { transform: scale(.98); }
+.modulos svg { width: 2.75rem; height: 2.75rem; padding: .65rem; border-radius: 13px; background: var(--relleno); color: var(--suave); }
+.modulos b { margin-top: auto; font-size: 1.0625rem; font-weight: 600; letter-spacing: -.02em; }
+.modulos span { font-size: .9375rem; color: var(--suave); }
+.modulos .listo { grid-column: 1 / -1; min-height: 12.5rem; padding: 1.5rem; }
+.modulos .listo svg { width: 3.5rem; height: 3.5rem; padding: .8rem; border-radius: 16px; background: var(--bronce); color: var(--sobre-bronce); }
+.modulos .listo b { font-size: 2rem; font-weight: 700; letter-spacing: -.035em; line-height: 1.2; }
+.modulos .listo span { font-size: 1.0625rem; }
+
+/* Listado */
+.barra { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: .9rem; }
+.busca { position: relative; flex: 1 1 16rem; }
+.busca svg { position: absolute; left: .9rem; top: .8rem; width: 1.15rem; height: 1.15rem; color: var(--suave); }
+.campo { width: 100%; height: 2.8rem; padding: 0 1rem; background: var(--relleno); border: 0; border-radius: var(--r-campo); }
+.busca .campo { padding-left: 2.6rem; border-radius: 999px; }
+::placeholder { color: var(--suave); opacity: 1; }
+.lineas { --n: 3; min-width: 17rem; }
+.estados { display: flex; gap: .15rem; overflow-x: auto; margin: 0 -.25rem 1rem; padding: .25rem; scrollbar-width: none; }
+.estados button { flex: none; min-height: 2.25rem; padding: 0 .85rem; border-radius: 999px; font-size: .9375rem; color: var(--suave); transition: background-color .2s, color .2s; }
+.estados button:hover { color: var(--texto); }
+.estados button[aria-pressed=true] { background: var(--texto); color: var(--fondo); font-weight: 550; }
+.estados span { margin-left: .35rem; font-variant-numeric: tabular-nums; }
+
+.zona { display: grid; gap: 1.25rem; align-items: start; }
+.grupo, .hoja dl, .lista { background: var(--panel); border-radius: var(--r-grupo); overflow: hidden; }
+.fila { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 7.25rem 8.25rem 6.5rem 7.75rem; gap: 1rem; align-items: center; width: 100%; padding: .75rem 1.1rem; }
+.titulos { font-size: .8125rem; color: var(--suave); padding-block: 0 .5rem; }
+button.fila { transition: background-color .15s; outline-offset: -3px; }
+button.fila:hover { background: color-mix(in srgb, var(--relleno) 45%, transparent); }
+button.fila[aria-pressed=true] { background: var(--relleno); }
+button.fila + button.fila::before { content: ''; position: absolute; inset: 0 0 auto 4.75rem; height: 1px; background: var(--linea); }
+button.fila[aria-pressed=true] .foto { background: var(--panel); }
+.quien { display: flex; align-items: center; gap: .9rem; min-width: 0; }
+.quien > span:last-child { min-width: 0; }
+.quien b, .quien i { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; }
+.quien b { font-weight: 600; letter-spacing: -.018em; }
+.quien i { font-size: .875rem; color: var(--suave); }
+.foto { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: color-mix(in srgb, var(--bronce) 17%, var(--panel)); font: 600 1.15rem var(--serif); color: var(--bronce); }
+.est { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; font-weight: 550; }
+.est svg { width: 1.05rem; height: 1.05rem; stroke-width: 1.9; }
+.e-activo { color: var(--verde); } .e-reactivar { color: var(--azul); } .e-inactivo { color: var(--gris); } .e-suspendido { color: var(--rojo); } .e-sello, .e-nuevo { color: var(--bronce); }
+.vacio { padding: 4rem 1rem; text-align: center; }
+.vacio img { width: 11rem; height: 11rem; object-fit: cover; object-position: 50% 90%; border-radius: 50%; margin-bottom: 1.5rem; filter: brightness(1.5); }
+.vacio .suave { margin-top: .4rem; font-size: 1.0625rem; }
+.vacio .btn { margin-top: 1.5rem; }
+
+/* Vista rápida */
+.rapida { position: relative; background: var(--panel); border-radius: 22px; padding: 1.5rem 1.25rem 1.25rem; text-align: center; }
+.rapida header { display: grid; justify-items: center; margin-bottom: .9rem; }
+.rapida .icono { position: absolute; top: 1rem; right: 1rem; }
+.rapida .foto { width: 5.5rem; height: 5.5rem; font-size: 2.35rem; }
+.nombre { font: 500 2rem/1.1 var(--serif); letter-spacing: -.02em; overflow-wrap: anywhere; }
+dl div { display: flex; justify-content: space-between; gap: 1rem; padding: .7rem 0; }
+dl div + div { border-top: 1px solid var(--linea); }
+dt { color: var(--suave); } dd { text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.rapida dl { margin: 1.1rem 0; font-size: .9375rem; }
+.rapida .btn { width: 100%; }
+
+/* Ficha */
+.volver { display: flex; width: max-content; align-items: center; gap: .15rem; min-height: 2.75rem; margin-left: -.35rem; padding-right: .75rem; color: var(--bronce); font-weight: 500; border-radius: 999px; }
+.volver:hover { filter: brightness(1.15); }
+.portada { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem 1.75rem; margin: .5rem 0 2rem; }
+.portada .foto { width: 7.5rem; height: 7.5rem; font-size: 3.25rem; }
+.portada .txt { flex: 1 1 16rem; min-width: 0; }
+.portada h1 { font: 500 clamp(2.75rem, 5.5vw, 4.25rem)/1 var(--serif); letter-spacing: -.03em; overflow-wrap: anywhere; }
+.portada .datos { display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; margin-top: .7rem; }
+.acciones { display: flex; flex-wrap: wrap; gap: .6rem; }
+.tabs { --n: 4; max-width: 32rem; }
+.hoja { padding-top: 1.75rem; max-width: 64rem; }
+.dos { display: grid; gap: 1.75rem 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); align-items: start; }
+.dos h2 { padding-left: 1.1rem; margin-bottom: .6rem; }
+.hoja dl { padding: .15rem 1.1rem; }
+.falta { color: var(--bronce); }
+.lista li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .15rem 1rem; padding: .9rem 1.1rem; }
+.lista li + li::before { content: ''; position: absolute; inset: 0 0 auto 1.1rem; height: 1px; background: var(--linea); }
+.lista b { font-weight: 600; }
+.lista .der { text-align: right; }
+.etq { font-size: .875rem; font-weight: 550; color: var(--suave); }
+.etq.sello { color: var(--bronce); }
+.sub { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .9rem; padding-left: 1.1rem; }
+
+/* Hojas emergentes */
+dialog { width: min(29rem, calc(100vw - 1.5rem)); max-height: calc(100svh - 1.5rem); margin: auto; padding: 1.75rem; background: var(--panel); color: var(--texto); border: 0; border-radius: var(--r-hoja); box-shadow: var(--sombra); transition: transform .45s var(--ease), opacity .25s; }
+@starting-style { dialog[open] { transform: translateY(2.5rem) scale(.98); opacity: 0; } }
+dialog::backdrop { background: rgb(0 0 0 / .42); backdrop-filter: blur(6px); }
+dialog h2 { font-size: 1.5rem; font-weight: 700; margin-bottom: .25rem; }
+dialog label { display: block; margin-top: 1.1rem; font-size: .9375rem; font-weight: 550; }
+dialog label .campo { margin-top: .4rem; font-size: 1rem; font-weight: 400; }
+dialog select option { background: var(--panel); }
+dialog .acciones { margin-top: 1.75rem; }
+dialog .acciones .btn { flex: 1; min-height: 3rem; }
+.parecido { margin-top: .75rem; padding: .85rem 1rem; background: color-mix(in srgb, var(--bronce) 14%, var(--panel)); border-radius: var(--r-campo); font-size: .9375rem; }
+.parecido button { color: var(--bronce); font-weight: 600; min-height: 2rem; }
+
+@media (min-width: 76rem) { .zona.con { grid-template-columns: minmax(0, 1fr) 21rem; } .rapida { position: sticky; top: 1.5rem; } .zona.con .rapida { margin-top: 1.7rem; } }
+/* Sin ancho para cinco columnas: evaluación y contacto quedan en la vista rápida. */
+@media (min-width: 76rem) and (max-width: 95.99rem) {
+  .con .fila { grid-template-columns: minmax(0, 1fr) 7.25rem 8.25rem; }
+  .con .fila > :nth-child(n + 4) { display: none; }
+}
+@media (min-width: 56rem) and (max-width: 70rem) {
+  .fila { grid-template-columns: minmax(0, 1fr) 7.25rem 8.25rem; }
+  .fila > :nth-child(n + 4) { display: none; }
+}
+@media (max-width: 75.99rem) {
+  .rapida { position: fixed; z-index: 40; inset: .75rem .75rem .75rem auto; width: min(23rem, calc(100% - 1.5rem)); border-radius: var(--r-hoja); overflow-y: auto; box-shadow: var(--sombra); transition: transform .45s var(--ease); }
+  @starting-style { .rapida { transform: translateX(110%); } }
+}
+@media (max-width: 55.99rem) {
+  main { margin-left: 0; padding-top: 4.75rem; }
+  .arriba { position: fixed; z-index: 20; inset: 0 0 auto; height: 3.75rem; display: flex; align-items: center; justify-content: space-between; padding: 0 .75rem 0 1.25rem; background: color-mix(in srgb, var(--fondo) 78%, transparent); backdrop-filter: blur(24px) saturate(1.6); }
+  .arriba .logo { margin: 0; padding: 0; }
+  .lado { width: min(18rem, 84vw); background: var(--panel); transform: translateX(calc(-100% - 1.5rem)); visibility: hidden; transition: transform .45s var(--ease), visibility 0s .45s; }
+  .lado.abierto { transform: none; visibility: visible; transition: transform .45s var(--ease); box-shadow: var(--sombra); }
+  .titulos { display: none; }
+  .fila { grid-template-columns: minmax(0, 1fr) auto; }
+  .fila .oc { display: none; }
+}
+/* En celular, la vista rápida y los formularios suben desde abajo. */
+@media (max-width: 40rem) {
+  .lineas { width: 100%; }
+  .est { font-size: .9375rem; }
+  .portada { flex-direction: column; text-align: center; }
+  .portada .txt { flex: none; width: 100%; }
+  .portada .datos, .portada .acciones { justify-content: center; }
+  .tabs button { padding: 0; font-size: .8125rem; }
+  .rapida { inset: auto .5rem .5rem; width: auto; max-height: calc(100svh - 1rem); }
+  @starting-style { .rapida { transform: translateY(110%); } }
+  dialog { width: calc(100vw - 1rem); max-width: none; margin: auto .5rem .5rem; padding: 1.5rem 1.25rem 1.25rem; }
+  @starting-style { dialog[open] { transform: translateY(100%); opacity: 1; } }
+}
+@media (max-width: 30rem) {
+  .cab .btn { width: 100%; }
+  .fila { grid-template-columns: minmax(0, 1fr); row-gap: .1rem; } .fila > .est { padding-left: 3.65rem; font-size: .875rem; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; } }
+@media (prefers-reduced-transparency: reduce) { .lado { background: var(--panel); } .arriba { background: var(--fondo); } }
+</style>
+</head>
+<body>
+
+<section id="acceso">
+  <img class="arte" src="contacto.webp" alt="">
+  <form>
+    <div class="marca">DEITIES</div>
+    <p>Demostración con artistas inventados. Pulsa Entrar: no hace falta una cuenta y nada se guarda.</p>
+    <div class="campos"><label>Correo<input type="email" value="propietario@ejemplo.com" readonly autocomplete="off"></label>
+    <label>Contraseña<input type="password" value="maqueta" readonly autocomplete="off"></label></div>
+    <button class="btn">Entrar</button>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <header class="arriba">
+    <div class="logo"><img src="logo-ds.webp" alt="">DEITIES</div>
+    <button class="icono" id="abrir" aria-label="Abrir menú" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></svg></button>
+  </header>
+  <aside class="lado" id="lado">
+    <div class="logo"><img src="logo-ds.webp" alt="">DEITIES</div>
+    <nav class="nav" id="nav" aria-label="Módulos"></nav>
+    <div class="pie">
+      <div class="modo seg" role="group" aria-label="Apariencia">
+        <button data-modo-a="claro"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg>Claro</button>
+        <button data-modo-a="oscuro"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg>Oscuro</button>
+      </div>
+    </div>
+  </aside>
+  <main id="main" tabindex="-1"></main>
+</div>
+
+<dialog id="nuevo" aria-labelledby="t-nuevo">
+  <form method="dialog">
+    <h2 id="t-nuevo">Nuevo cliente</h2>
+    <p class="suave">Solo el nombre es obligatorio. Lo demás se completa después.</p>
+    <label>Nombre completo o razón social<input class="campo" name="nombre" required autocomplete="off"></label>
+    <div class="parecido" id="parecido" role="status" hidden></div>
+    <label>Nombre artístico<input class="campo" name="artistico" autocomplete="off"></label>
+    <label>Teléfono o WhatsApp<input class="campo" name="tel" type="tel" autocomplete="off"></label>
+    <div class="acciones">
+      <button class="btn hueco" type="button" data-cerrar>Cancelar</button>
+      <button class="btn lleno">Crear cliente</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="anotar" aria-labelledby="t-anotar">
+  <form method="dialog">
+    <h2 id="t-anotar">Anotar comunicación</h2>
+    <label>Medio<select class="campo" name="medio"><option>WhatsApp</option><option>Llamada</option><option>Instagram</option><option>Correo</option><option>Reunión</option><option>Otro</option></select></label>
+    <label>¿Quién inició?<select class="campo" name="inicio"><option>El cliente</option><option>Deities</option></select></label>
+    <label>¿De qué se habló?<input class="campo" name="texto" required autocomplete="off"></label>
+    <div class="acciones">
+      <button class="btn hueco" type="button" data-cerrar>Cancelar</button>
+      <button class="btn lleno">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+
+const ESTADOS = {
+  activo: ['Activo', '<circle cx="12" cy="12" r="9"/><path d="m8 12.500 2.700 2.700L16 9.500"/>'],
+  reactivar: ['Por reactivar', '<path d="M4 12a8 8 0 1 0 2.600-5.900L4 8.500"/><path d="M4 4v4.500h4.500M12 8v4.500l3 1.800"/>'],
+  inactivo: ['Inactivo', '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>'],
+  suspendido: ['Suspendido', '<circle cx="12" cy="12" r="9"/><path d="m5.700 5.700 12.600 12.600"/>'],
+  nuevo: ['Nuevo', '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'],
+  sello: ['Sello', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.500"/>'],
+};
+const MODULOS = [
+  ['clientes', 'Clientes', '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.500-3.700 3-5.500 6.500-5.500s6 1.800 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 15c2 .700 3.200 2.300 3.500 5"/>', 'Artistas, empresas y todo lo que han hecho contigo.'],
+  ['proyectos', 'Proyectos', '<path d="M9 18V6l11-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/>', 'Canciones, álbumes, etapas y versiones de cada producción.'],
+  ['tareas', 'Tareas', '<path d="m4 7 1.500 1.500L8 6M4 16l1.500 1.500L8 15M12 7h8M12 16h8"/>', 'Quién hace qué y para cuándo.'],
+  ['entregas', 'Entregas', '<path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M4 20h16"/>', 'Archivos finales, fechas y constancia de lo entregado.'],
+  ['finanzas', 'Finanzas', '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.500"/>', 'Abonos, saldos y moras, con Estudio y Sello por separado.'],
+  ['recursos', 'Recursos', '<path d="M6 4v6M6 14v6M12 4v2M12 10v10M18 4v9M18 17v3M4 12h4M10 8h4M16 15h4"/>', 'Equipos, espacios y reservas del estudio.'],
+  ['label', 'Label y lanzamientos', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.500"/>', 'Artistas del sello, estrenos y distribución.'],
+  ['marketing', 'Marketing', '<path d="M4 10v4h3l8 4.500v-13L7 10zM18.500 9a4 4 0 0 1 0 6"/>', 'Campañas y mensajes para clientes y prospectos.'],
+  ['trabajadores', 'Trabajadores', '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="10" r="2.500"/><path d="M7.500 17c.700-2 2.300-3 4.500-3s3.800 1 4.500 3"/>', 'Tu equipo y lo que cada quien puede ver.'],
+  ['administrativo', 'Administrativo', '<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/>', 'Documentos de la empresa y autorizaciones.'],
+];
+// Datos inventados: ninguna de estas personas existe.
+const C = [
+  { id: 1, n: 'Mariana Solano Ruiz', a: 'Marea', d: 'Cantante', e: 'activo', ev: 'Excelente', u: 'Ayer', tel: '300 000 0001', mail: 'marea@ejemplo.com', ig: '@marea.ejemplo', ciudad: 'Medellín',
+    p: [['Mezcla y master de EP', 'Estudio', 'En curso', 'Entrega 14 de enero'], ['Sencillo de verano', 'Sello', 'Pendiente', 'Inicia en febrero'], ['Voces para demo', 'Estudio', 'Terminado', '2 de octubre']],
+    h: [['Ayer', 'WhatsApp', 'Pidió subir un poco la voz en el segundo tema.', 'Inició el cliente'], ['20 de diciembre', 'Reunión', 'Escuchamos la primera mezcla en el estudio.', 'Inició Deities'], ['12 de diciembre', 'Proyecto', 'Mezcla y master de EP pasó de Pendiente a En curso.', 'Automático']],
+    k: [['Laura Peña', 'Mánager', '300 000 0009']] },
+  { id: 2, n: 'Andrés Cifuentes', a: 'Cifu', d: 'Productor', e: 'reactivar', ev: 'Bueno', u: 'Hace 34 días', tel: '300 000 0002', ig: '@cifu.ejemplo',
+    p: [['Grabación de guitarras', 'Estudio', 'Terminado', '23 de noviembre']], h: [['23 de noviembre', 'Proyecto', 'Grabación de guitarras pasó a Terminado.', 'Automático']], k: [] },
+  { id: 3, n: 'Colectivo Bruma S.A.S.', a: 'Bruma', d: 'Empresa', e: 'activo', ev: 'Regular', u: 'Hace 3 días', mail: 'hola@bruma.ejemplo', ciudad: 'Bogotá',
+    p: [['Banda sonora de corto', 'Estudio', 'En pausa', 'Esperando el video'], ['Jingle', 'Estudio', 'Terminado', '30 de julio']], h: [['24 de diciembre', 'Correo', 'Envían el corte final en enero.', 'Inició el cliente']], k: [['Laura Peña', 'Representante', '300 000 0009'], ['Iván Rey', 'Contador', '']] },
+  { id: 4, n: 'Samuel Ortega', a: 'Sao', d: 'Cantante', e: 'sello', ev: 'Excelente', u: 'Hace 6 días', tel: '300 000 0004', ig: '@sao.ejemplo',
+    p: [['Álbum debut', 'Sello', 'En curso', 'Entrega en marzo']], h: [['21 de diciembre', 'Llamada', 'Definimos el orden de las canciones.', 'Inició Deities']], k: [] },
+  { id: 5, n: 'Valentina Páez', a: '', d: 'Compositora', e: 'nuevo', ev: '', u: 'Sin contacto', tel: '300 000 0005', p: [], h: [['26 de diciembre', 'Ficha', 'Cliente registrado.', 'Automático']], k: [] },
+  { id: 6, n: 'Julián Mora', a: 'JM', d: 'Rapero', e: 'inactivo', ev: 'Bueno', u: 'Hace 5 meses', tel: '300 000 0006',
+    p: [['Beat y grabación', 'Estudio', 'Terminado', '18 de julio']], h: [['18 de julio', 'Proyecto', 'Beat y grabación pasó a Terminado.', 'Automático']], k: [] },
+  { id: 7, n: 'Ricardo Nieto', a: 'Niet0', d: 'DJ', e: 'suspendido', ev: 'Muy difícil', u: 'Hace 2 meses',
+    p: [['Remix', 'Estudio', 'Cancelado', '20 de octubre']], h: [['22 de octubre', 'Estado', 'Suspendido. Motivo: canceló con el trabajo hecho.', 'Automático']], k: [] },
+];
+const LINEAS = ['Todo', 'Estudio', 'Sello'], TABS = ['Resumen', 'Proyectos', 'Historial', 'Contactos'];
+const F = { linea: 'Todo', estado: 'todos', q: '' };
+let vista = 'inicio', sel = null, tab = 'Resumen';
+
+const norm = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, ' ');
+const foto = c => `<span class="foto" aria-hidden="true">${esc((c.a || c.n)[0].toUpperCase())}</span>`;
+const est = e => `<span class="est e-${e}">${svg(ESTADOS[e][1])}${ESTADOS[e][0]}</span>`;
+const activos = c => c.p.filter(p => ['Pendiente', 'En curso', 'En pausa'].includes(p[2])).length;
+const falta = t => `<span class="falta">${t}</span>`;
+const enLinea = c => F.linea === 'Todo' || c.p.some(p => p[1] === F.linea) || (F.linea === 'Estudio' && !c.p.length);
+
+function pintar(enfocar) {
+  $('#nav').innerHTML = boton('inicio', 'Inicio', '<path d="M4 11 12 4l8 7v9h-5.500v-5.500h-5V20H4z"/>') + '<hr>' +
+    MODULOS.map(m => boton(m[0], m[1].split(' ')[0], m[2], m[0] !== 'clientes')).join('');
+  const m = MODULOS.find(m => m[0] === vista);
+  $('#main').innerHTML = '<div class="aviso">Demostración con datos inventados</div>' +
+    (vista === 'inicio' ? inicio() : vista === 'clientes' ? '<div id="lst"></div>' : vista === 'ficha' ? ficha() : pronto(m));
+  if (vista === 'clientes') listado();
+  if (enfocar) { scrollTo(0, 0); $('#main').focus({ preventScroll: true }); }
+}
+const boton = (id, n, i, pr) => `<button data-ir="${id}" ${id === vista || (vista === 'ficha' && id === 'clientes') ? 'aria-current="page"' : ''}>${svg(i)}${n}${pr ? '<small>Pronto</small>' : ''}</button>`;
+const inicio = () => `<div class="cab"><h1>Inicio</h1></div><div class="modulos">${MODULOS.map((m, i) =>
+  `<button data-ir="${m[0]}" class="${i ? 'pronto' : 'listo'}">${svg(m[2])}<b>${m[1]}</b><span>${i ? 'Próximamente' : `${C.length} clientes, ${C.filter(c => c.e === 'reactivar').length} por reactivar`}</span></button>`).join('')}</div>`;
+const pronto = m => `<div class="vacio"><img src="contacto.webp" alt=""><h1>${m[1]}</h1><p class="suave">${m[3]}<br>Este módulo llegará más adelante.</p><button class="btn hueco" data-ir="inicio">Volver al inicio</button></div>`;
+
+function listado() {
+  const base = C.filter(enLinea).filter(c => !F.q || norm([c.n, c.a, c.tel, c.mail, c.ig].join(' ')).includes(norm(F.q)));
+  const ver = base.filter(c => F.estado === 'todos' || c.e === F.estado);
+  const s = C.find(c => c.id === sel);
+  if (!$('#lst .barra')) $('#lst').innerHTML = `
+    <div class="cab"><h1>Clientes</h1><button class="btn lleno" data-nuevo>${svg('<path d="M12 5v14M5 12h14"/>')}Nuevo cliente</button></div>
+    <div class="barra"><div class="busca">${svg('<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4 4"/>')}<input class="campo" id="q" type="search" placeholder="Nombre, teléfono o Instagram" aria-label="Buscar clientes" value="${esc(F.q)}"></div>
+    <div class="lineas seg" role="group" aria-label="Línea">${LINEAS.map(l => `<button data-linea="${l}">${l}</button>`).join('')}</div></div>
+    <div class="estados" role="group" aria-label="Estado"></div><div class="zona"></div>`;
+  $$('.lineas button').forEach(b => b.setAttribute('aria-pressed', b.dataset.linea === F.linea));
+  $('.lineas').style.setProperty('--i', LINEAS.indexOf(F.linea));
+  $('.estados').innerHTML = [['todos', ['Todos']], ...Object.entries(ESTADOS)].map(([k, v]) =>
+    `<button data-estado="${k}" aria-pressed="${F.estado === k}">${v[0]}<span>${k === 'todos' ? base.length : base.filter(c => c.e === k).length}</span></button>`).join('');
+  const z = $('.zona'); z.classList.toggle('con', !!s);
+  z.innerHTML = (ver.length ? `<div><div class="fila titulos"><span>Cliente</span><span>Proyectos</span><span>Estado</span><span>Evaluación</span><span>Último contacto</span></div><div class="grupo">${ver.map(c => `
+    <button class="fila" data-ver="${c.id}" aria-pressed="${c.id === sel}"><span class="quien">${foto(c)}<span><b>${esc(c.a || c.n)}</b><i>${esc(c.a ? c.n : c.d)}</i></span></span>
+    <span class="oc">${c.p.length ? `${activos(c)} de ${c.p.length} activos` : 'Ninguno'}</span>${est(c.e)}<span class="oc">${c.ev || 'Sin evaluar'}</span><span class="oc suave">${c.u}</span></button>`).join('')}</div></div>`
+    : `<div class="vacio"><img src="contacto.webp" alt=""><h2>Nadie coincide con esa búsqueda</h2><p class="suave">Prueba con otro nombre o quita los filtros.</p><button class="btn hueco" data-limpiar>Quitar filtros</button></div>`) + (s ? rapida(s) : '');
+}
+const rapida = c => `<aside class="rapida" aria-label="Vista rápida"><header>${foto(c)}<button class="icono" data-cerrar-rapida aria-label="Cerrar vista rápida">${svg('<path d="m6 6 12 12M18 6 6 18"/>')}</button></header>
+  <div class="nombre">${esc(c.a || c.n)}</div><p class="suave">${esc(c.a ? c.n : c.d)}</p>
+  <dl><div><dt>Estado</dt><dd>${est(c.e)}</dd></div><div><dt>Evaluación</dt><dd>${c.ev || 'Sin evaluar'}</dd></div><div><dt>Proyectos</dt><dd>${activos(c)} activos, ${c.p.length} en total</dd></div><div><dt>Último contacto</dt><dd>${c.u}</dd></div><div><dt>Teléfono</dt><dd>${esc(c.tel) || falta('Falta')}</dd></div></dl>
+  <button class="btn lleno" data-ficha="${c.id}">Abrir ficha</button></aside>`;
+
+function ficha() {
+  const c = C.find(c => c.id === sel), dl = f => `<dl>${f.map(([a, b]) => `<div><dt>${a}</dt><dd>${b ? esc(b) : falta('Por completar')}</dd></div>`).join('')}</dl>`;
+  const T = {
+    Resumen: () => `<div class="dos"><div><h2>Datos</h2>${dl([['Nombre', c.n], ['Teléfono', c.tel], ['Correo', c.mail], ['Instagram', c.ig], ['Ciudad', c.ciudad], ['Documento', '']])}</div>
+      <div><h2>Relación con Deities</h2>${dl([['Evaluación', c.ev || 'Sin evaluar'], ['Proyectos activos', String(activos(c))], ['Último contacto', c.u], ['Autorización de datos', '']])}</div></div>`,
+    Proyectos: () => `<div class="sub"><h2>${c.p.length} en total</h2><button class="btn hueco" data-demo>Agregar proyecto</button></div>` + (c.p.length ? `<ul class="lista">${c.p.map(p => `<li><b>${esc(p[0])}</b><span class="der"><span class="etq ${p[1].toLowerCase()}">${p[1]}</span></span><span class="suave">${p[3]}</span><span class="der">${p[2]}</span></li>`).join('')}</ul>` : '<p class="suave">Todavía no hay proyectos. Agrega el primero cuando empiecen a trabajar.</p>'),
+    Historial: () => `<div class="sub"><h2>Lo que ha pasado</h2></div><ul class="lista">${c.h.map(h => `<li><b>${h[1]}</b><span class="der suave">${h[0]}</span><span>${esc(h[2])}</span><span class="der suave">${h[3]}</span></li>`).join('')}</ul>`,
+    Contactos: () => `<div class="sub"><h2>Personas relacionadas</h2><button class="btn hueco" data-demo>Agregar contacto</button></div>` + (c.k.length ? `<ul class="lista">${c.k.map(k => `<li><b>${k[0]}</b><span class="der">${k[1]}</span><span class="suave">${k[2] || 'Sin teléfono'}</span></li>`).join('')}</ul>` : '<p class="suave">Agrega aquí a su mánager, abogado o quien lo represente.</p>'),
+  };
+  return `<button class="volver" data-ir="clientes">${svg('<path d="m14 6-6 6 6 6"/>')}Clientes</button>
+    <div class="portada">${foto(c)}<div class="txt"><h1>${esc(c.a || c.n)}</h1><div class="datos">${est(c.e)}<span class="suave">${esc(c.a ? `${c.n}, ${c.d.toLowerCase()}` : c.d)}</span></div></div>
+    <div class="acciones"><button class="btn lleno" data-anotar>Anotar comunicación</button><button class="btn hueco" data-demo>Editar</button></div></div>
+    <div class="tabs seg" role="tablist" style="--i:${TABS.indexOf(tab)}">${TABS.map(t => `<button role="tab" id="t-${t}" aria-controls="hoja" aria-selected="${t === tab}" tabindex="${t === tab ? 0 : -1}" data-tab="${t}">${t}</button>`).join('')}</div>
+    <div class="hoja" id="hoja" role="tabpanel" aria-labelledby="t-${tab}">${T[tab]()}</div>`;
+}
+
+// Cambia solo la hoja, para que el control se deslice en vez de repintarse.
+function irTab(t) {
+  tab = t;
+  const n = document.createElement('template'); n.innerHTML = ficha();
+  $('#hoja').replaceWith(n.content.querySelector('#hoja'));
+  $('.tabs').style.setProperty('--i', TABS.indexOf(t));
+  $$('[data-tab]').forEach(b => { const e = b.dataset.tab === t; b.setAttribute('aria-selected', e); b.tabIndex = e ? 0 : -1; if (e) b.focus(); });
+}
+const menu = a => { $('#lado').classList.toggle('abierto', a); $('#abrir').setAttribute('aria-expanded', a); };
+function modo(m) {
+  document.documentElement.dataset.modo = m; try { localStorage.setItem('modo', m); } catch {}
+  $$('[data-modo-a]').forEach(b => b.setAttribute('aria-pressed', b.dataset.modoA === m));
+  $('.modo').style.setProperty('--i', m === 'claro' ? 0 : 1);
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button');
+  if (!ev.target.closest('#lado, #abrir')) menu(false);
+  if (!b) return;
+  const d = b.dataset;
+  if (b.id === 'abrir') menu(!$('#lado').classList.contains('abierto'));
+  else if (d.modoA) modo(d.modoA);
+  else if (d.ir) { vista = d.ir; sel = null; menu(false); pintar(true); }
+  else if (d.linea) { F.linea = d.linea; listado(); $(`[data-linea=${d.linea}]`).focus(); }
+  else if (d.estado) { F.estado = d.estado; listado(); $(`[data-estado=${d.estado}]`).focus(); }
+  else if (d.ver) { sel = +d.ver === sel ? null : +d.ver; listado(); $(`[data-ver="${d.ver}"]`)?.focus(); }
+  else if ('cerrarRapida' in d) { const id = sel; sel = null; listado(); $(`[data-ver="${id}"]`)?.focus(); }
+  else if (d.ficha) { sel = +d.ficha; tab = 'Resumen'; vista = 'ficha'; $('#nuevo').close(); pintar(true); }
+  else if (d.tab) irTab(d.tab);
+  else if ('limpiar' in d) { Object.assign(F, { linea: 'Todo', estado: 'todos', q: '' }); $('#q').value = ''; listado(); }
+  else if ('nuevo' in d) { $('#nuevo form').reset(); $('#parecido').hidden = true; $('#nuevo').showModal(); }
+  else if ('anotar' in d) { $('#anotar form').reset(); $('#anotar').showModal(); }
+  else if ('cerrar' in d) b.closest('dialog').close();
+  else if ('demo' in d) { b.textContent = 'Disponible en la versión real'; b.disabled = true; }
+});
+document.addEventListener('input', ev => {
+  if (ev.target.id === 'q') { F.q = ev.target.value; listado(); }
+  if (ev.target.name === 'nombre') {
+    const v = norm(ev.target.value), c = v.length > 2 && C.find(c => norm(c.n) === v || norm(c.a) === v), p = $('#parecido');
+    p.hidden = !c;
+    if (c) p.innerHTML = `Ya existe alguien parecido: <b>${esc(c.n)}</b>. Si es otra persona, puedes continuar.<br><button type="button" data-ficha="${c.id}">Ver su ficha</button>`;
+  }
+});
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape') { menu(false); if (sel && vista === 'clientes') { sel = null; listado(); } }
+  if (ev.target.role === 'tab' && ['ArrowLeft', 'ArrowRight'].includes(ev.key)) {
+    const t = $$('[data-tab]'), i = t.indexOf(ev.target) + (ev.key === 'ArrowRight' ? 1 : -1);
+    t[(i + t.length) % t.length].click();
+  }
+});
+$('#acceso form').addEventListener('submit', ev => { ev.preventDefault(); $('#acceso').hidden = true; $('#app').hidden = false; pintar(true); });
+$('#nuevo form').addEventListener('submit', ev => {
+  const f = new FormData(ev.target);
+  const c = { id: Date.now(), n: f.get('nombre').trim(), a: f.get('artistico').trim(), tel: f.get('tel').trim(), d: 'Persona', e: 'nuevo', ev: '', u: 'Sin contacto', p: [], h: [['Hoy', 'Ficha', 'Cliente registrado.', 'Automático']], k: [] };
+  if (!c.n) return ev.preventDefault();
+  C.unshift(c); sel = c.id; tab = 'Resumen'; vista = 'ficha'; pintar(true);
+});
+$('#anotar form').addEventListener('submit', ev => {
+  const f = new FormData(ev.target), c = C.find(c => c.id === sel);
+  c.h.unshift(['Hoy', f.get('medio'), f.get('texto'), 'Inició ' + (f.get('inicio') === 'Deities' ? 'Deities' : 'el cliente')]); c.u = 'Hoy';
+  if (f.get('inicio') !== 'Deities' && ['reactivar', 'inactivo'].includes(c.e)) c.e = 'activo';
+  tab = 'Historial'; pintar();
+});
+modo(document.documentElement.dataset.modo);
+</script>
+</body>
+</html>
