@@ -38,7 +38,7 @@ const MODULOS = [
   ['proyectos', 'Proyectos', '<path d="M9 18V6l11-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/>', 'Canciones, álbumes, etapas y versiones de cada producción.'],
   ['tareas', 'Tareas', '<path d="m4 7 1.500 1.500L8 6M4 16l1.500 1.500L8 15M12 7h8M12 16h8"/>', 'Quién hace qué y para cuándo.'],
   ['entregas', 'Entregas', '<path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M4 20h16"/>', 'Archivos finales, fechas y constancia de lo entregado.'],
-  ['finanzas', 'Finanzas', '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.500"/>', 'Abonos, saldos y moras, con Estudio y Sello por separado.'],
+  ['finanzas', 'Finanzas', '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.500"/>', 'Caja, cobros, pagos, gastos y precios del estudio.'],
   ['recursos', 'Recursos', '<path d="M6 4v6M6 14v6M12 4v2M12 10v10M18 4v9M18 17v3M4 12h4M10 8h4M16 15h4"/>', 'Equipos, espacios y reservas del estudio.'],
   ['label', 'Label y lanzamientos', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.500"/>', 'Artistas del sello, estrenos y distribución.'],
   ['marketing', 'Marketing', '<path d="M4 10v4h3l8 4.500v-13L7 10zM18.500 9a4 4 0 0 1 0 6"/>', 'Campañas y mensajes para clientes y prospectos.'],
@@ -46,18 +46,20 @@ const MODULOS = [
   ['administrativo', 'Administrativo', '<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/>', 'Documentos de la empresa y autorizaciones.'],
 ];
 MODULOS.splice(2, 0, ['calendario', 'Calendario', '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8.500 3v4M15.500 3v4"/>', 'Sesiones, espacios abiertos y días cerrados.']);
-const LISTOS = ['clientes', 'proyectos', 'calendario'];
+const LISTOS = ['clientes', 'proyectos', 'calendario', 'finanzas'];
 const ASUME = ['Cliente', 'Disquera', 'Propio', 'Cortesía'], CLAVE = 'deities-gestor-1';
 
-let S, U = { vista: 'inicio', sel: 0, per: 0, ptab: 'Resumen', cq: '', linea: 'Todo', estado: 'todos', tab: 'Avance', yo: 1, abre: {}, can: 0, q: '', est: '', pago: '', asume: 'Todos', lista: 'Clientes', cv: 'Semana', dia: '' };
+let S, U = { vista: 'inicio', sel: 0, per: 0, ptab: 'Resumen', cq: '', linea: 'Todo', estado: 'todos', tab: 'Avance', yo: 1, abre: {}, can: 0, q: '', est: '', pago: '', asume: 'Todos', lista: 'Clientes', ftab: 'Resumen', fmes: '', fq: '', cv: 'Semana', dia: '' };
 const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch {} };
 
 // Completa lo que falte, también en datos guardados antes de que existieran la cortesía por partes y las fases a la vez.
-const completar = s => { s.agenda = s.agenda || []; s.nopro = s.nopro || []; s.gente.forEach(g => { g.cal = g.cal || []; }); s.pro.forEach(p => { p.regalos = p.regalos || []; p.can.forEach(c => c.f.forEach(f => { f.lug = f.lug ?? FASES[f.k][2]; f.con = f.con || ''; })); }); return s; };
+const completar = s => { s.agenda = s.agenda || []; s.nopro = s.nopro || []; s.gente.forEach(g => { g.cal = g.cal || []; }); s.pro.forEach(p => { p.regalos = p.regalos || []; p.can.forEach(c => c.f.forEach(f => { f.lug = f.lug ?? FASES[f.k]?.[2] ?? ''; f.con = f.con || ''; }));
+  p.pagos.forEach(x => { x.hs = x.hs || (x.p ? [{ v: x.p, f: x.f || p.abonos[0]?.f || iso(-20), m: 'Transferencia', o: 'Compañía' }] : []); }); });
+  s.serv = s.serv || SERVICIOS(); s.fasesx = s.fasesx || {}; s.fin = s.fin || semillaFin(); s.equipox = s.equipox || []; EQUIPO.splice(0, EQUIPO.length, ...EQUIPO0, ...s.equipox); Object.assign(FASES, s.fasesx); return s; };
 
 /* Reglas */
 const yo = () => EQUIPO.find(w => w.id === U.yo), R = () => ROLES[yo().rol];
-const P = id => S.pro.find(p => p.id === +id), G = id => S.gente.find(g => g.id === +id), W = id => EQUIPO.find(w => w.id === +id);
+const P = id => S.pro.find(p => p.id === +id), G = id => S.gente.find(g => g.id === +id), W = id => EQUIPO.find(w => w.id === +id) || { id: +id, n: 'Alguien del equipo', rol: 'productor', d: '' };
 const nom = g => g ? g.a || g.n : '', artista = p => nom(G(p.cli)) || p.art;
 const Cn = (p, id) => p.can.find(c => c.id === +id);
 const mias = c => R().propias ? c.f.filter(f => f.enc.includes(U.yo)) : c.f;
@@ -112,9 +114,11 @@ const nada = t => `<p class="nada">${t}</p>`;
 const seg = (cls, l, v, a, lab) => `<div class="${cls} seg" role="group" aria-label="${lab}" style="--n:${l.length};--i:${l.indexOf(v)}">${l.map(t => `<button data-a="${a}" data-x="${t}" aria-pressed="${t === v}">${t}</button>`).join('')}</div>`;
 
 /* Volver: cada pantalla es un paso del historial del navegador, así sirven el botón y el gesto del celular. */
-const PASO = ['vista', 'sel', 'per', 'can', 'tab', 'ptab', 'lista', 'cv', 'dia'];
+const PASO = ['vista', 'sel', 'per', 'can', 'tab', 'ptab', 'lista', 'cv', 'dia', 'ftab', 'fmes'];
 const clavePaso = u => u.vista + (u.vista === 'proyectos' ? u.sel : u.per), esRapida = u => u.vista === 'clientes' && u.per > 0;
-const titulo = u => u.vista === 'inicio' ? 'Inicio' : u.vista === 'ficha' ? nom(G(u.per)) || 'Clientes' : u.vista === 'clientes' ? u.lista : u.vista === 'proyectos' ? (u.sel && P(u.sel)?.n) || 'Proyectos' : MODULOS.find(m => m[0] === u.vista)[1];
+const titulo = u => u.vista === 'inicio' ? 'Inicio' : u.vista === 'ficha' ? nom(G(u.per)) || 'Clientes' : u.vista === 'clientes' ? u.lista : u.vista === 'proyectos' ? (u.sel && P(u.sel)?.n) || 'Proyectos' : nomMod(MODULOS.find(m => m[0] === u.vista));
+// El productor solo ve sus propios pagos.
+const nomMod = m => m[0] === 'finanzas' && R().propias ? 'Mis pagos' : m[1];
 const rotulo = () => history.state?.antes ? titulo(history.state.antes) : 'Inicio';
 let volviendo = false;
 function anotarPaso(entrada) {
@@ -145,21 +149,23 @@ function pintar(arriba) {
   if (U.sel && !(P(U.sel) && cans(P(U.sel)).length)) U.sel = 0;
   if (U.vista === 'ficha' && !G(U.per)) U.vista = 'clientes';
   if (['clientes', 'ficha'].includes(U.vista) && !r.contactos) U.vista = 'proyectos';
-  $('#nav').innerHTML = [['inicio', 'Inicio', '<path d="M4 11 12 4l8 7v9h-5.500v-5.500h-5V20H4z"/>'], ...modulos()].map(m => `<button data-a="ir" data-x="${m[0]}" title="${m[1]}" ${m[0] === (U.vista === 'ficha' ? 'clientes' : U.vista) ? 'aria-current="page"' : ''}>${svg(m[2])}<span>${m[1].split(' ')[0]}</span>${['inicio', ...LISTOS].includes(m[0]) ? '' : '<small>Pronto</small>'}</button>`).join('');
+  $('#nav').innerHTML = [['inicio', 'Inicio', '<path d="M4 11 12 4l8 7v9h-5.500v-5.500h-5V20H4z"/>'], ...modulos()].map(m => `<button data-a="ir" data-x="${m[0]}" title="${nomMod(m)}" ${m[0] === (U.vista === 'ficha' ? 'clientes' : U.vista) ? 'aria-current="page"' : ''}>${svg(m[2])}<span>${m[0] === 'finanzas' ? nomMod(m) : m[1].split(' ')[0]}</span>${['inicio', ...LISTOS].includes(m[0]) ? '' : '<small>Pronto</small>'}</button>`).join('');
   const modo = document.documentElement.dataset.modo;
   $('#pie').innerHTML = b('vercomo', '', svg(I.ojo) + '<span>Ver como otra persona</span>', 'btn hueco', 'title="Ver como otra persona"') +
     `<div class="modo seg" role="group" aria-label="Apariencia" style="--i:${modo === 'claro' ? 0 : 1}"><button data-a="modo" data-x="claro" aria-pressed="${modo === 'claro'}">${svg('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400"/>')}<span>Claro</span></button><button data-a="modo" data-x="oscuro" aria-pressed="${modo === 'oscuro'}">${svg('<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/>')}<span>Oscuro</span></button></div><small>por Deities Labs</small>`;
   anotarPaso();
   $('#arriba').innerHTML = U.vista === 'inicio' ? '<div class="logo"><img src="logo-ds.webp" alt="">DEITIES</div>' : b('atras', '', svg(I.izq) + `<span>${esc(rotulo())}</span>`, 'volver');
   pintarCampana();
-  $('#main').innerHTML = ({ inicio, proyectos, clientes, ficha, calendario }[U.vista] || pronto)();
+  $('#main').innerHTML = ({ inicio, proyectos, clientes, ficha, calendario, finanzas }[U.vista] || pronto)();
   document.body.classList.toggle('viendo', U.yo !== 1);
   $('#como').innerHTML = U.yo === 1 ? '' : `<div><span>Ves lo que ve <b>${yo().n}</b>, ${r.n.toLowerCase()}</span>${b('como', 1, 'Volver a mi vista', 'btn ch lleno')}</div>`;
   paso = history.state;
+  // En el celular, la sección elegida queda a la vista aunque la fila sea más ancha que la pantalla.
+  $$('.estados').forEach(z => { const s = $('[aria-pressed=true]', z); if (s) z.scrollLeft = s.offsetLeft - z.offsetLeft - (z.clientWidth - s.offsetWidth) / 2; });
   if (arriba) { scrollTo(0, 0); $('#main').focus({ preventScroll: true }); }
   else { const e = foco && $(foco); if (e) { e.focus({ preventScroll: true }); if (e.dataset.q) e.setSelectionRange(99, 99); } if (dy && $('.det')) $('.det').scrollTop = dy; }
 }
-const modulos = () => MODULOS.filter(m => R().crea || ['proyectos', 'calendario'].includes(m[0]) || (m[0] === 'clientes' && R().contactos));
+const modulos = () => MODULOS.filter(m => R().crea || ['proyectos', 'calendario', 'finanzas'].includes(m[0]) || (m[0] === 'clientes' && R().contactos));
 const cabeza = () => (U.vista === 'inicio' ? '' : b('atras', '', svg(I.izq) + esc(rotulo()), 'volver')) + '<div class="aviso">Demostración con datos inventados</div>';
 const pronto = () => { const m = MODULOS.find(m => m[0] === U.vista); return cabeza() + `<div class="vacio"><img src="contacto.webp" alt=""><h1>${m[1]}</h1><p class="suave">${m[3]}<br>Este módulo llegará más adelante.</p>${b('ir', 'inicio', 'Volver al inicio')}</div>`; };
 
@@ -186,9 +192,10 @@ function avisos() {
     }
     if (r.aprueba && e === 'ok') p.col.filter(([g]) => !califEn(G(g), p.id)).forEach(([g, papel]) => pon('ok', 1, `Califica a ${nom(G(g))}`, `${papel} en ${p.n}, ya terminado`, p.id, 'Avance', ESTRELLA));
     if (r.dinero) p.abonos.filter(a => !a.x && reciente(a.f)).forEach(a => pon('ok', 0, `${artista(p)} abonó ${plata(a.v)}`, `${p.n}, ${fecha(a.f)}`, p.id, 'Pagos', PAGO.parte[1]));
-    if (r.propias) p.pagos.filter(z => z.w === U.yo && reciente(z.f)).forEach(z => pon('ok', 0, `Recibiste ${plata(z.p)}`, p.n, p.id));
+    if (U.yo !== 1) p.pagos.filter(z => z.w === U.yo).flatMap(z => z.hs).filter(h => reciente(h.f)).forEach(h => pon('ok', 0, `Recibiste ${plata(h.v)}`, `${p.n}, ${fecha(h.f)}`, '$', 'Resumen', PAGO.parte[1]));
   }
   avisosAgenda(pon);
+  avisosFin(pon);
   const peso = a => ['tarde', 'aprobar', 'espera', 'proc', 'ok'].indexOf(a.e);
   return l.sort((a, z) => peso(a) - peso(z));
 }
@@ -205,10 +212,11 @@ function verAvisos() {
 
 function inicio() {
   const l = visibles(), r = R(), pa = l.flatMap(p => cans(p).flatMap(c => mias(c).filter(f => f.st === 'aprobar').map(f => [p, c, f])));
-  const ab = l.filter(p => estPro(p) !== 'ok').length, deben = suma(l.filter(cobra), saldo), cl = S.gente.filter(g => g.cli), re = cl.filter(g => g.e === 'reactivar').length;
+  const ab = l.filter(p => estPro(p) !== 'ok').length, deben = r.dinero ? teDeben() : 0, cl = S.gente.filter(g => g.cli), re = cl.filter(g => g.e === 'reactivar').length;
   const txt = { clientes: `${cl.length} clientes, ${re} por reactivar`, proyectos: `${ab} abiertos${r.dinero ? `, te deben ${plata(deben)}` : ''}` };
+  txt.finanzas = r.caja ? `${conSigno(caja())} en caja` : r.dinero ? `${cuenta(porCobrar().length, 'cobro pendiente', 'cobros pendientes')}` : `Te deben ${plata(deTrabajador(U.yo).falta)}`;
   const sem = proximas().filter(e => e.f <= iso(6)), nr = sem.filter(e => e.reu).length, ns = sem.length - nr; txt.calendario = sem.length ? juntar([ns && cuenta(ns, 'sesión', 'sesiones'), nr && cuenta(nr, 'reunión', 'reuniones')].filter(Boolean)) + ' en 7 días' : 'Nada en 7 días';
-  const tarjetas = (m, cls) => m.length ? `<div class="modulos ${cls}">${m.map(m => `<button data-a="ir" data-x="${m[0]}" class="${txt[m[0]] ? 'listo' : ''}">${svg(m[2])}<b>${m[1]}</b><span>${txt[m[0]] || 'Próximamente'}</span></button>`).join('')}</div>` : '';
+  const tarjetas = (m, cls) => m.length ? `<div class="modulos ${cls}">${m.map(m => `<button data-a="ir" data-x="${m[0]}" class="${txt[m[0]] ? 'listo' : ''}">${svg(m[2])}<b>${nomMod(m)}</b><span>${txt[m[0]] || 'Próximamente'}</span></button>`).join('')}</div>` : '';
   const m = modulos();
   return cabeza() + `<div class="cab"><h1>Inicio</h1></div>${tarjetas(m.filter(x => txt[x[0]]), 'listos')}
   ${sesInicio()}
@@ -283,9 +291,10 @@ function tPagos(p) {
   return `${c ? `<section><div class="cifras"><div><span>Precio</span><b>${p.precio ? plata(p.precio) : 'Por definir'}</b><span>${esc(p.motivo ? 'Cambió por: ' + p.motivo.toLowerCase() : '')}</span></div>${regalado(p) ? `<div><span>Cortesía</span><b>-${plata(regalado(p))}</b></div>${p.precio ? `<div><span>El cliente paga</span><b>${plata(cobro(p))}</b></div>` : ''}` : ''}<div><span>Abonado</span><b>${plata(abonado(p))}</b></div><div><span>Debe</span><b>${plata(saldo(p))}</b></div></div>
   <div class="acciones">${!p.precio || saldo(p) ? b('dlg', `abono|${p.id}`, 'Anotar abono', 'btn lleno') : ''}${r.precio ? b('dlg', `precio|${p.id}`, 'Cambiar precio', 'btn hueco') : ''}</div>${r.precio ? '' : '<p class="nota">Solo el dueño puede cambiar el precio o dar rebajas.</p>'}</section>
   <section><div class="sub"><h2>Cortesía</h2>${r.precio ? b('dlg', `regalo|${p.id}`, p.regalos.length ? 'Cambiar' : 'Regalar una parte') : ''}<p>Lo que asume el estudio. El cliente paga el resto.</p></div>${p.regalos.length ? `<ul class="lista">${p.regalos.map(([k, v]) => `<li><b>${FASES[k][0]}</b><span class="der">${plata(v)}</span></li>`).join('')}</ul>` : nada('El cliente paga todo el proyecto.')}</section>
-  <section><div class="sub"><h2>Abonos</h2><p>El anticipo no se devuelve. Un abono se anula, nunca se borra.</p></div>${vivos.length ? `<ul class="lista">${vivos.map(a => `<li class="${a.x ? 'nul' : ''}"><b>${plata(a.v)}</b><span class="der">${fecha(a.f)}</span><span class="suave">${esc(a.m)}, recibo ${a.r}${a.x ? ' (anulado)' : ''}</span>${!a.x && r.precio ? b('anular', `${p.id}|${a.id}`, 'Anular', 'enl') : '<span></span>'}</li>`).join('')}</ul>` : nada('Todavía no hay abonos.')}</section>`
+  <section><div class="sub"><h2>Abonos</h2><p>El anticipo no se devuelve. Un abono se anula, nunca se borra.</p></div>${vivos.length ? `<ul class="lista">${vivos.map(a => `<li class="${a.x ? 'nul' : ''}"><b>${plata(a.v)}</b><span class="der">${fecha(a.f)}</span><span class="suave">${esc(a.m)}, ${a.x ? 'anulado' : a.u ? 'con comprobante' : a.m === 'Efectivo' ? 'en mano' : 'sin comprobante'}</span><span class="enls ancho">${b('recibo', `p|${p.id}|${a.id}`, `Recibo ${a.r}`, 'enl')}${a.u ? enlace(a.u) : a.x || a.m === 'Efectivo' ? '' : b('dlg', `comprobante|${p.id}|${a.id}`, 'Agregar comprobante', 'enl')}${!a.x && r.precio ? b('anular', `${p.id}|${a.id}`, 'Anular', 'enl') : ''}</span></li>`).join('')}</ul>` : nada('Todavía no hay abonos.')}</section>`
   : `<section><div class="cifras"><div><span>Invertido hasta hoy</span><b>${plata(gastado(p))}</b></div><div><span>Falta pagar al equipo</span><b>${plata(suma(p.pagos, x => x.v - x.p))}</b></div></div>${nada(`No se cobra: lo asume ${{ Disquera: 'la disquera', Propio: 'el dueño, como ' + PROPIO, Cortesía: 'el estudio, como cortesía' }[p.asume]}.`)}</section>`}
-  <section><div class="sub"><h2>Pago al equipo</h2>${r.precio ? b('dlg', `equipo|${p.id}`, 'Agregar') : ''}</div>${p.pagos.length ? `<ul class="lista">${p.pagos.map((x, i) => `<li><b>${W(x.w).n}</b><span class="der">${plata(x.v)} fijo</span><span class="suave">${x.p >= x.v ? 'Pagado completo' : `Pagado ${plata(x.p)}, falta ${plata(x.v - x.p)}`}</span>${x.p < x.v && r.precio ? b('pagar', `${p.id}|${i}`, `Pagar ${plata(cuota(x))}`, 'enl') : '<span></span>'}</li>`).join('')}</ul>` : nada('Nadie tiene un pago asignado en este proyecto.')}</section>
+  ${p.sv?.length ? `<section><div class="sub"><h2>Servicios acordados</h2><p>Precios del día en que se creó el proyecto.</p></div><ul class="lista">${p.sv.map(s => `<li><b>${esc(s.n)}</b><span class="der">${s.v ? plata(s.v) : 'Sin precio'}</span></li>`).join('')}</ul></section>` : ''}
+  <section><div class="sub"><h2>Pago al equipo</h2>${r.precio ? b('dlg', `equipo|${p.id}`, 'Agregar') : ''}</div>${p.pagos.length ? `<ul class="lista">${p.pagos.map((x, i) => `<li><b>${W(x.w).n}</b><span class="der">${plata(x.v)} fijo</span><span class="suave">${x.p >= x.v ? 'Pagado completo' : `Pagado ${plata(x.p)}, falta ${plata(x.v - x.p)}`}</span>${x.p < x.v && r.precio ? b('dlg', `pagar|${p.id}|${i}`, `Pagar ${plata(cuota(x))}`, 'enl') : '<span></span>'}${x.hs.map(h => `<span class="suave">${fecha(h.f)}</span><span class="der suave">${plata(h.v)}</span>`).join('')}</li>`).join('')}</ul>` : nada('Nadie tiene un pago asignado en este proyecto.')}</section>
   <section><div class="sub"><h2>Gastos</h2>${b('dlg', `gasto|${p.id}`, 'Agregar gasto')}</div>${p.gastos.length ? `<ul class="lista">${p.gastos.map(g => `<li><b>${esc(g[0])}</b><span class="der">${plata(g[1])}</span><span class="suave">Salió de: ${esc(g[2].toLowerCase())}</span><span class="der suave">${fecha(g[3])}</span></li>`).join('')}</ul>` : nada('Sin gastos anotados.')}</section>
   ${c && p.precio ? `<section><div class="sub"><h2>Lo que queda</h2></div>${nada(`${plata(cobro(p))} que paga el cliente menos ${plata(costo(p))} de equipo y gastos: <b style="color:var(--texto)">${cobro(p) < costo(p) ? '-' : ''}${plata(Math.abs(cobro(p) - costo(p)))}</b>`)}</section>` : ''}`;
 }
@@ -315,42 +324,45 @@ const DLG = {
   nuevo: gid => ({ t: 'Nuevo proyecto', s: 'Con el nombre y el cliente basta. Lo demás puede esperar.', ok: 'Crear proyecto',
     h: campo('n', 'Nombre', 'required') + ops('tipo', 'Tipo', ['Sencillo', 'EP', 'Álbum', 'Pieza comercial'], 'Sencillo') + ops('de', '¿De quién es?', [['Estudio', 'Estudio'], ['Sello', 'Sello']], 'Estudio') + ops('asume', '¿Quién lo asume?', ASUME, 'Cliente') +
       `<div id="z-art">${campo('art', '<span id="l-art">Cliente</span>', `list="dl" value="${esc(nom(G(gid)))}"`, '')}<p class="nota" id="n-art"></p></div>${gente(() => true)}
-      <div id="z-precio">${campo('precio', 'Precio en pesos', `inputmode="numeric" data-plata value="${plata(PRECIO_BASE)}"`)}<p class="nota" id="n-precio"></p>${campo('abono', 'Abono inicial (opcional)', 'inputmode="numeric" data-plata')}</div>
+      <div id="z-precio">${campo('precio', 'Precio en pesos', `inputmode="numeric" data-plata`)}<p class="nota" id="n-precio"></p>${campo('abono', 'Abono inicial (opcional)', 'inputmode="numeric" data-plata')}</div>
       <div id="z-can"><label>Canciones, una por línea<textarea class="campo" name="can" id="f-can" rows="3" placeholder="Puedes dejarlo vacío y ponerles nombre después"></textarea></label></div>
       <div id="z-uso">${campo('uso', '¿Dónde va a sonar y cuánto dura?', 'placeholder="Radio local, 30 segundos"')}</div>
-      <details><summary>Servicios, colaboradores y fecha</summary>${ops('serv', 'Servicios. Cada uno agrega sus fases.', SERVICIOS, ['pista', 'voz', 'mm'], 'checkbox')}<div id="z-sim">${ops('sim', 'Pista y voces', [['', 'Una después de otra'], ['1', 'A la vez']], '')}</div><p class="nota">La producción completa es pista, voces, mezcla y mastering.</p>${campo('col', 'Colaboradores', 'placeholder="Separados por comas"', 'Quedan en la lista de colaboradores externos.')}<p class="nota" id="n-col"></p>${campo('due', 'Fecha de entrega', `type="date" min="${iso()}"`)}</details>`,
+      <details><summary>Servicios, colaboradores y fecha</summary>${ops('serv', 'Servicios. Cada uno agrega sus fases.', serviciosVivos().map(s => [s.id, esc(s.n)]), ['pista', 'voz', 'mm'], 'checkbox')}<div id="z-sim">${ops('sim', 'Pista y voces', [['', 'Una después de otra'], ['1', 'A la vez']], '')}</div>${campo('col', 'Colaboradores', 'placeholder="Separados por comas"', 'Quedan en la lista de colaboradores externos.')}<p class="nota" id="n-col"></p>${campo('due', 'Fecha de entrega', `type="date" min="${iso()}"`)}</details>`,
     sync(f) {
-      const v = n => f.elements[n].value, cli = v('asume') === 'Cliente', lg = ['EP', 'Álbum'].includes(v('tipo')), s = $$('[name=serv]:checked', f).map(x => x.value).join();
+      const v = n => f.elements[n].value, cli = v('asume') === 'Cliente', lg = ['EP', 'Álbum'].includes(v('tipo')), s = $$('[name=serv]:checked', f).map(x => x.value);
       $('#z-precio').hidden = !cli; $('#z-sim').hidden = !(s.includes('pista') && s.includes('voz')); $('#z-can').hidden = !lg; $('#z-uso').hidden = v('tipo') !== 'Pieza comercial'; $('#z-art').hidden = v('asume') === 'Propio'; $('#l-art').textContent = cli ? 'Cliente' : 'Artista';
       $('#n-col').textContent = v('col').split(',').map(x => resena(x, 1)).filter(Boolean).join(' ');
       const q = busca(v('art')); $('#n-art').textContent = !q ? '' : q.e === 'suspendido' ? 'Ojo: este cliente está suspendido.' : cli && !q.cli ? 'Pasará a la lista de clientes.' : '';
-      const base = v('tipo') === 'Sencillo' && s === 'pista,voz,mm'; if (!f.elements.precio.dataset.mano) f.elements.precio.value = base ? plata(PRECIO_BASE) : '';
-      $('#n-precio').textContent = base ? 'Es el precio actual de la producción completa. Puedes cambiarlo.' : 'Si lo dejas vacío, queda por definir.';
+      const pz = sugerido(s), nc = lg ? v('can').split('\n').filter(x => x.trim()).length || (v('tipo') === 'EP' ? 4 : 8) : 1, ya = s.length && !pz.sin.length;
+      if (!f.elements.precio.dataset.mano) f.elements.precio.value = ya ? plata(pz.v * nc) : '';
+      $('#n-precio').textContent = ya ? `${nc > 1 ? `Son ${nc} canciones a ${plata(pz.v)} cada una` : `Sale de${pz.paq || ' tus precios'} en Finanzas`}. Puedes cambiarlo.${pz.c ? ` Te cuesta ${plata(pz.c * nc)}.` : ''}` : `${pz.sin.length ? `Falta el precio de ${juntar(pz.sin)} en Finanzas. ` : ''}Si lo dejas vacío, queda por definir.`;
     },
     go(d) {
       const tipo = d.get('tipo'), asume = d.get('asume'), cli = asume === 'Cliente', n = d.get('n').trim(), quien = d.get('art').trim(), sv = d.getAll('serv'), precio = cli ? numero(d.get('precio')) : 0, ab = cli ? numero(d.get('abono')) : 0;
       if (!n) throw 'Escribe el nombre del proyecto.'; if (cli && !quien) throw 'Escribe el nombre del cliente.'; if (!sv.length) throw 'Elige al menos un servicio.'; if (precio && ab > precio) throw 'El abono es mayor que el precio.';
-      const claves = SERVICIOS.filter(s => sv.includes(s[0])).flatMap(s => s[2]), lg = ['EP', 'Álbum'].includes(tipo);
+      const serv = serviciosVivos().filter(s => sv.includes(s.id)), claves = serv.flatMap(s => s.k), lg = ['EP', 'Álbum'].includes(tipo);
       let can = lg ? d.get('can').split('\n').map(x => x.trim()).filter(Boolean) : [n]; if (!can.length) can = Array.from({ length: tipo === 'EP' ? 4 : 8 }, (_, i) => 'Canción ' + (i + 1));
       const g0 = G(gid), mismo = g0 && norm(quien) === norm(nom(g0)) ? g0 : busca(quien);
       const g = asume === 'Propio' ? 0 : cli ? mismo ? enLista(mismo, 'cli') : persona(quien, 'cli', 'Artista') : mismo;
       const p = { id: ++S.n, n, tipo, de: d.get('de'), asume, cli: g ? g.id : 0, art: asume === 'Propio' ? PROPIO : g ? nom(g) : quien || 'Artista por definir', precio, regalos: [], motivo: '', due: d.get('due') || '', uso: tipo === 'Pieza comercial' ? d.get('uso').trim() : '',
         col: d.get('col').split(',').map(x => x.trim()).filter(Boolean).map(x => [persona(x, 'col', 'Colaborador').id, 'Colaborador']),
-        can: can.map(x => armarCancion(++S.n, x, claves, tipo === 'Pieza comercial' ? 'pieza' : claves.includes('pista') ? 'full' : 'mezcla')), abonos: [], pagos: [], gastos: [], docs: [], trab: [] };
+        can: can.map(x => armarCancion(++S.n, x, claves, tipo === 'Pieza comercial' ? 'pieza' : claves.includes('pista') ? 'full' : claves.every(k => FASES[k][3]) ? 'otro' : 'mezcla')), sv: serv.map(s => ({ n: s.n, k: s.k, v: s.v, c: s.c })), abonos: [], pagos: [], gastos: [], docs: [], trab: [] };
       if (d.get('sim') && sv.includes('pista') && sv.includes('voz')) p.can.forEach(c => c.f.find(f => f.k === 'voz').con = 'pista');
       S.pro.unshift(p); if (g && ['nuevo', 'reactivar', 'inactivo'].includes(g.e)) g.e = 'activo';
       anota(p, 'Proyecto', `Se creó ${n}.`); if (ab) abonar(p, ab, 'Sin especificar');
       Object.assign(U, { vista: 'proyectos', sel: p.id,  tab: 'Avance', can: p.can[0].id, est: '', pago: '', asume: 'Todos', q: '' }); return ['Proyecto creado', 1];
     } }),
   abono: id => { const p = P(id); return { t: 'Anotar abono', s: p.precio ? `Debe ${plata(saldo(p))}. Puede ser cualquier valor.` : 'El precio está por definir. Puedes anotar el abono igual.', ok: 'Guardar abono',
-    h: campo('v', 'Valor', 'inputmode="numeric" data-plata required') + (p.precio ? `<div class="acciones" style="margin-top:.6rem">${b('poner', Math.min(saldo(p), Math.round(cobro(p) / 2)), 'La mitad')}${b('poner', saldo(p), 'Todo lo que debe')}</div>` : '') + ops('m', 'Medio', ['Nequi', 'Transferencia', 'Efectivo'], 'Nequi'),
-    go(d) { const v = numero(d.get('v')); if (!v) throw 'Escribe el valor.'; if (p.precio && v > saldo(p)) throw `Es más de lo que debe (${plata(saldo(p))}).`; const a = abonar(p, v, d.get('m')); return `Abono guardado, recibo ${a.r}`; } }; },
+    h: campo('v', 'Valor', 'inputmode="numeric" data-plata required') + (p.precio ? `<div class="acciones" style="margin-top:.6rem">${b('poner', Math.min(saldo(p), Math.round(cobro(p) / 2)), 'La mitad')}${b('poner', saldo(p), 'Todo lo que debe')}</div>` : '') + ops('m', 'Medio', ['Nequi', 'Transferencia', 'Efectivo'], 'Nequi') + `<div id="z-com">${campo('u', 'Enlace del comprobante (opcional)', 'inputmode="url" placeholder="https://"')}</div>`,
+    sync(f) { $('#z-com').hidden = f.elements.m.value === 'Efectivo'; },
+    go(d) { const v = numero(d.get('v')); if (!v) throw 'Escribe el valor.'; if (p.precio && v > saldo(p)) throw `Es más de lo que debe (${plata(saldo(p))}).`; const a = abonar(p, v, d.get('m'), d.get('m') === 'Efectivo' ? '' : url(d.get('u'))); return `Abono guardado, recibo ${a.r}`; } }; },
   precio: id => { const p = P(id); return { t: 'Cambiar precio', s: 'Solo tú puedes hacerlo.', ok: 'Guardar precio', h: campo('v', 'Precio nuevo', `inputmode="numeric" data-plata required value="${p.precio ? plata(p.precio) : ''}"`) + ops('m', 'Motivo', ['Rebaja', 'Más trabajo', 'Precio acordado'], p.precio ? 'Rebaja' : 'Precio acordado'),
     go(d) { const v = numero(d.get('v')); if (!v) throw 'Escribe el precio.'; if (v < abonado(p) + regalado(p)) throw `Entre abonos y cortesía ya van ${plata(abonado(p) + regalado(p))}. El precio no puede ser menor.`; p.precio = v; p.motivo = d.get('m'); return 'Precio actualizado'; } }; },
-  gasto: id => { const p = P(id); return { t: 'Agregar gasto', ok: 'Guardar gasto', h: campo('n', '¿En qué se gastó?', 'required') + campo('v', 'Valor', 'inputmode="numeric" data-plata required') + ops('o', '¿De dónde salió?', ['Mi bolsillo', 'Compañía'], p.art === PROPIO ? 'Mi bolsillo' : 'Compañía'),
-    go(d) { const v = numero(d.get('v')); if (!v) throw 'Escribe el valor.'; p.gastos.push([d.get('n').trim(), v, d.get('o'), iso()]); return 'Gasto guardado'; } }; },
-  equipo: id => { const p = P(id), l = EQUIPO.filter(w => w.id > 1 && w.rol === 'productor' && !p.pagos.some(x => x.w === w.id)); return { t: 'Pago al equipo', s: l.length ? 'Un valor fijo por este proyecto: la mitad al empezar y la mitad al terminar.' : 'Todos los productores ya tienen un pago en este proyecto.', ok: l.length ? 'Guardar' : '', h: l.length ? ops('w', '¿A quién?', l.map(w => [w.id, w.n]), l[0].id) + campo('v', 'Valor', 'inputmode="numeric" data-plata required') : '',
-    go(d) { const v = numero(d.get('v')); if (!v) throw 'Escribe el valor.'; p.pagos.push({ w: +d.get('w'), v, p: 0 }); return 'Pago fijo guardado'; } }; },
+  gasto: id => { const p = P(id); return { t: 'Agregar gasto', ok: 'Guardar gasto', h: campo('n', '¿En qué se gastó?', 'required') + campo('v', 'Valor', 'inputmode="numeric" data-plata required') + cCancion(p) + origen(p.art === PROPIO ? 'Mi bolsillo' : 'Compañía'), sync: syncO,
+    go(d) { const v = numero(d.get('v')); if (!v) throw 'Escribe el valor.'; const o = leeO(d); p.gastos.push([d.get('n').trim(), v, o.o, iso(), o.dev, o.m, +d.get('c') || 0]); return 'Gasto guardado'; } }; },
+  equipo: id => { const p = P(id), l = EQUIPO.filter(w => w.id > 1 && !p.pagos.some(x => x.w === w.id)); return { t: 'Pago al equipo', s: l.length ? 'Un valor fijo por este proyecto: la mitad al empezar y la mitad al terminar.' : 'Todo el equipo ya tiene un pago en este proyecto.', ok: l.length ? 'Guardar' : '', h: l.length ? ops('w', '¿A quién?', l.map(w => [w.id, w.n]), l[0].id) + campo('v', 'Valor', 'inputmode="numeric" data-plata required') + '<p class="nota" id="n-eq"></p>' : '',
+    sync(f) { if (!l.length) return; const c = costoDe(p, +f.elements.w.value); if (!f.elements.v.dataset.mano) f.elements.v.value = c ? plata(c) : ''; $('#n-eq').textContent = c ? `Según tus precios, le tocan ${plata(c)}.` : ''; },
+    go(d) { const v = numero(d.get('v')); if (!v) throw 'Escribe el valor.'; p.pagos.push({ w: +d.get('w'), v, p: 0, hs: [] }); return 'Pago fijo guardado'; } }; },
   espera: (id, ci, k) => ({ t: '¿Qué está esperando?', s: 'El proyecto se verá en amarillo hasta que llegue.', ok: 'Poner en espera', h: ops('o', 'Lo más común', ['Voces', 'Instrumentos', 'Letra', 'Referencia', 'Otra cosa'], 'Voces') + campo('t', 'Detalle (opcional)'),
     go(d) { const o = d.get('o'), t = d.get('t').trim(); if (o === 'Otra cosa' && !t) throw 'Escribe qué falta.'; const f = Fa(id, ci, k); f.st = 'espera'; f.esp = o === 'Otra cosa' ? t : t ? `${o}, ${t}` : o; return 'Quedó en espera'; } }),
   devolver: (id, ci, k) => ({ t: 'Devolver ' + FASES[k][0].toLowerCase(), s: 'La persona encargada verá tu comentario.', ok: 'Devolver', h: '<label>¿Qué hay que cambiar?<textarea class="campo" name="t" id="f-t" rows="3" required></textarea></label>', go(d) { const f = Fa(id, ci, k); f.st = 'proc'; f.nota = d.get('t').trim(); return 'Fase devuelta con tu comentario'; } }),
@@ -368,7 +380,7 @@ const DLG = {
   colab: id => ({ t: 'Agregar colaborador', s: 'Elige a alguien o escribe un nombre nuevo.', ok: 'Agregar', sync(f) { $('#n-col').textContent = resena(f.elements.n.value); }, h: elegirCol(id) + campo('n', 'Nombre', 'required list="dl"') + gente(g => g.col) + '<p class="nota" id="n-col"></p>' + campo('p', '¿Qué hace en este proyecto?', 'placeholder="Coros, composición, guitarra"') + campo('tel', 'Teléfono (opcional)', 'type="tel"'), go(d) { const n = d.get('n').trim(); if (!n) throw 'Escribe el nombre.'; const pa = d.get('p').trim() || 'Colaborador', g = persona(n, 'col', pa), t = d.get('tel').trim(); if (t) g.tel = t; const p = P(id); if (p.col.some(c => c[0] === g.id)) throw 'Esa persona ya está en el proyecto.'; p.col.push([g.id, pa]); return 'Colaborador agregado'; } }),
   regalo: id => { const p = P(id), ks = Object.keys(FASES).filter(k => k !== 'ent' && p.can.some(c => c.f.some(f => f.k === k))), de = k => p.regalos.find(x => x[0] === k); return { t: 'Cortesía por partes', s: 'Marca lo que asume el estudio y cuánto vale. El cliente le paga el resto a la empresa.', ok: 'Guardar',
     h: ks.map(k => `<div class="regalo"><label class="w"><input type="checkbox" name="k" id="f-k${k}" value="${k}" ${de(k) ? 'checked' : ''}><span>${FASES[k][0]}</span></label><label id="z-v${k}" hidden>¿Cuánto vale?<input class="campo" name="v${k}" id="f-v${k}" autocomplete="off" inputmode="numeric" data-plata value="${de(k) ? plata(de(k)[1]) : ''}"></label></div>`).join('') + `<p class="nota" id="n-reg"></p>${p.can.length > 1 ? '<p class="nota">Vale para todas las canciones del proyecto.</p>' : ''}`,
-    sync(f) { let t = 0; ks.forEach(k => { const si = $('#f-k' + k).checked; $('#z-v' + k).hidden = !si; if (si) t += numero($('#f-v' + k).value); }); $('#n-reg').textContent = !p.precio ? `Regalas ${plata(t)}. El precio está por definir.` : t > p.precio ? 'La cortesía es mayor que el precio.' : `Regalas ${plata(t)}. El cliente paga ${plata(p.precio - t)}.`; },
+    sync(f) { let t = 0; ks.forEach(k => { const si = $('#f-k' + k).checked; $('#z-v' + k).hidden = !si; const e = $('#f-v' + k), s = serviciosVivos().find(s => s.k.join() === k); if (si && !e.value && !e.dataset.mano && s?.v) e.value = plata(s.v * p.can.length); if (si) t += numero($('#f-v' + k).value); }); $('#n-reg').textContent = !p.precio ? `Regalas ${plata(t)}. El precio está por definir.` : t > p.precio ? 'La cortesía es mayor que el precio.' : `Regalas ${plata(t)}. El cliente paga ${plata(p.precio - t)}.`; },
     go(d) {
       const l = d.getAll('k').map(k => [k, numero(d.get('v' + k))]), t = suma(l, x => x[1]), sin = l.find(x => !x[1]);
       if (sin) throw `Escribe cuánto vale ${min(sin[0])}.`; if (p.precio && t > p.precio) throw 'La cortesía es mayor que el precio.'; if (p.precio && p.precio - t < abonado(p)) throw `El cliente ya abonó ${plata(abonado(p))}. La cortesía puede ser máximo ${plata(p.precio - abonado(p))}.`;
@@ -381,7 +393,8 @@ const DLG = {
 // Lo que pasa en un proyecto queda en el historial de su cliente.
 const anota = (p, m, t) => G(p.cli)?.h.unshift([iso(), m, t, 'Automático']);
 const Fa = (id, ci, k) => Cn(P(id), ci).f.find(f => f.k === k);
-const abonar = (p, v, m) => { const a = { id: ++S.n, v, f: iso(), m, r: `DEI-${new Date().getFullYear()}-${String(++S.rec).padStart(4, '0')}` }; p.abonos.push(a); anota(p, 'Pago', `Abonó ${plata(v)} a ${p.n}.`); return a; };
+const codigo = () => `DEI-${new Date().getFullYear()}-${String(++S.rec).padStart(4, '0')}`;
+const abonar = (p, v, m, u = '') => { const a = { id: ++S.n, v, f: iso(), m, u, r: codigo() }; p.abonos.push(a); if (p.precio) Object.assign(a, { tot: cobro(p), falta: saldo(p) }); anota(p, 'Pago', `Abonó ${plata(v)} a ${p.n}.`); return a; };
 
 const equis = `<button type="button" class="icono equis" data-a="cerrarDlg" data-x="" aria-label="Cerrar">${svg('<path d="m6 6 12 12M18 6 6 18"/>')}</button>`;
 let D = null;
@@ -410,20 +423,19 @@ const A = {
   desplegar: x => { U.abre[x] = !U.abre[x]; pintar(); },
   abrir: x => { const [p, c] = x.split('|').map(Number); const nueva = U.sel !== p, otra = U.vista !== 'proyectos'; Object.assign(U, {  vista: 'proyectos', sel: p, tab: 'Avance' }); if (c || nueva) U.can = c || 0; pintar(otra); if (nueva && innerWidth < 960) scrollTo(0, 0); if (nueva && $('.det')) $('.det').scrollTop = 0; },
   atras: () => { if (history.state?.n) history.back(); else A.ir('inicio'); }, menu: () => menu(false), avisos: () => verAvisos(),
-  aviso: x => { const [a, t] = x.split('/'); if (a[0] === 's') return verEv(a.slice(1)); if (a[0] === 'n') return verNo(a.slice(1)); $('#dlg').close(); A.abrir(a); if (t !== 'Avance') A.tab(t); },
+  aviso: x => { const [a, t] = x.split('/'); if (a[0] === 's') return verEv(a.slice(1)); if (a[0] === 'n') return verNo(a.slice(1)); if (a[0] === '$') return A.fin(t); $('#dlg').close(); A.abrir(a); if (t !== 'Avance') A.tab(t); },
   tab: x => { U.tab = x; pintar(); }, can: x => { U.can = U.can === +x ? 0 : +x; pintar(); },
   nuevo: x => abrirDlg('nuevo|' + x), dlg: abrirDlg, cerrarDlg: () => $('#dlg').close(),
   ponercol: x => { const e = $('#f-n'); e.value = nom(G(x)); e.dispatchEvent(new Event('input', { bubbles: true })); },
   poner: x => { $('#f-v').value = plata(x); },
   vercomo: () => { menu(false); $('#dlg').innerHTML = `${equis}<h2 id="dt">Ver como otra persona</h2><p class="suave">Comprueba qué ve cada quien antes de darle acceso.</p><div class="grupo" style="margin-top:1rem;display:grid;gap:.4rem">${EQUIPO.map(w => b('como', w.id, `<span style="flex:1;text-align:left">${w.n}</span><span class="suave">${ROLES[w.rol].n}</span>`, 'btn hueco', `aria-pressed="${w.id === U.yo}" style="width:100%"`)).join('')}</div><div class="acciones">${b('reiniciar', '', 'Reiniciar los datos', 'btn hueco')}${b('cerrarDlg', '', 'Cerrar', 'btn hueco')}</div>`; D = null; $('#dlg').showModal(); },
-  como: x => { U.yo = +x; $('#aviso').innerHTML = ''; Object.assign(U, { est: '', pago: '', asume: 'Todos', q: '' }); const p = P(U.sel); if (p && !cans(p).some(c => c.id === U.can)) U.can = cans(p)[0]?.id || 0; if (!['inicio', 'proyectos', 'clientes', 'ficha', 'calendario'].includes(U.vista)) U.vista = 'proyectos'; $('#dlg').close(); pintar(true); },
+  como: x => { U.yo = +x; $('#aviso').innerHTML = ''; Object.assign(U, { est: '', pago: '', asume: 'Todos', q: '' }); const p = P(U.sel); if (p && !cans(p).some(c => c.id === U.can)) U.can = cans(p)[0]?.id || 0; if (!['inicio', 'proyectos', 'clientes', 'ficha', 'calendario', 'finanzas'].includes(U.vista)) U.vista = 'proyectos'; $('#dlg').close(); pintar(true); },
   reiniciar: () => { $('#dlg').close(); cambio(() => { S = completar(semilla()); Object.assign(U, { sel: 0, per: 0, abre: {}, can: 0 }); return 'Datos de ejemplo restaurados'; }); },
-  deshacer: () => { if (!previo) return; S = JSON.parse(previo); previo = null; guardar(); pintar(); avisar('Cambio deshecho'); },
+  deshacer: () => { if (!previo) return; S = JSON.parse(previo); previo = null; completar(S); guardar(); pintar(); avisar('Cambio deshecho'); },
   fst: x => { const [p, c, k, st] = x.split('|'); cambio(() => { const f = Fa(p, c, k); f.st = st; if (st === 'proc') f.esp = ''; else f.nota = ''; return { proc: 'Fase en proceso', aprobar: 'Enviada al dueño para aprobar' }[st]; }); },
   fok: x => { const [p, c, k] = x.split('|'); cambio(() => { const f = Fa(p, c, k); f.st = 'ok'; f.f = iso(); f.nota = f.esp = ''; const s = actual(Cn(P(p), c)); if (P(p).can.every(c => !actual(c))) anota(P(p), 'Proyecto', `${P(p).n} quedó terminado y entregado.`); return k === 'ent' ? 'Canción entregada' : `${FASES[k][0]} aprobada. ${s.st === 'pend' ? 'Sigue' : 'Falta'} ${min(s.k)}`; }); },
   freab: x => { const [p, c, k] = x.split('|'); cambio(() => { Fa(p, c, k).st = 'proc'; const q = Cn(P(p), c), y = Fa(p, c, k); q.f.forEach(z => { if (antes(q, z).includes(y)) z.st = 'pend'; }); return 'Fase reabierta'; }); },
   anular: x => { const [p, a] = x.split('|').map(Number); cambio(() => { const z = P(p).abonos.find(z => z.id === a); z.x = 1; anota(P(p), 'Pago', `Se anuló el abono de ${plata(z.v)} a ${P(p).n}.`); return 'Abono anulado'; }); },
-  pagar: x => { const [p, i] = x.split('|').map(Number); cambio(() => { const z = P(p).pagos[i], v = cuota(z); z.p += v; z.f = iso(); return `Pago de ${plata(v)} anotado`; }); },
   mezok: x => { const [p, c, i] = x.split('|').map(Number); cambio(() => { Cn(P(p), c).mez.forEach((m, j) => m[2] = j === i); return `Mezcla ${i + 1} aprobada`; }); },
   ent: x => { const [p, c, i] = x.split('|').map(Number); cambio(() => { const e = Cn(P(p), c).ent[i]; e[1] = !e[1]; return ''; }); },
   pasar: x => { const [g, k] = x.split('|'); cambio(() => { const z = enLista(G(g), k); z.h.unshift([iso(), 'Ficha', `Pasó a ${k === 'cli' ? 'clientes' : 'prospectos'}.`, 'Automático']); return `${nom(z)} ya está en ${k === 'cli' ? 'clientes' : 'prospectos'}`; }); },
