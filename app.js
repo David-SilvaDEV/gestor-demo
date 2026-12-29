@@ -35,9 +35,8 @@ const I = {
 };
 const MODULOS = [
   ['clientes', 'Clientes', '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.500-3.700 3-5.500 6.500-5.500s6 1.800 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 15c2 .700 3.200 2.300 3.500 5"/>', 'Artistas, empresas y todo lo que han hecho contigo.'],
-  ['proyectos', 'Proyectos', '<path d="M9 18V6l11-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/>', 'Canciones, álbumes, etapas y versiones de cada producción.'],
+  ['proyectos', 'Proyectos', '<path d="M9 18V6l11-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/>', 'Canciones, álbumes, etapas, archivos y entregas.'],
   ['tareas', 'Tareas', '<path d="m4 7 1.500 1.500L8 6M4 16l1.500 1.500L8 15M12 7h8M12 16h8"/>', 'Quién hace qué y para cuándo.'],
-  ['entregas', 'Entregas', '<path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M4 20h16"/>', 'Archivos finales, fechas y constancia de lo entregado.'],
   ['finanzas', 'Finanzas', '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.500"/>', 'Caja, cobros, pagos, gastos y precios del estudio.'],
   ['recursos', 'Recursos', '<path d="M6 4v6M6 14v6M12 4v2M12 10v10M18 4v9M18 17v3M4 12h4M10 8h4M16 15h4"/>', 'Equipos, espacios y reservas del estudio.'],
   ['label', 'Label y lanzamientos', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.500"/>', 'Artistas del sello, estrenos y distribución.'],
@@ -53,7 +52,7 @@ let S, U = { vista: 'inicio', sel: 0, per: 0, ptab: 'Resumen', cq: '', linea: 'T
 const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch {} };
 
 // Completa lo que falte, también en datos guardados antes de que existieran la cortesía por partes y las fases a la vez.
-const completar = s => { s.agenda = s.agenda || []; s.nopro = s.nopro || []; s.gente.forEach(g => { g.cal = g.cal || []; }); s.pro.forEach(p => { p.regalos = p.regalos || []; p.can.forEach(c => c.f.forEach(f => { f.lug = f.lug ?? FASES[f.k]?.[2] ?? ''; f.con = f.con || ''; }));
+const completar = s => { s.agenda = s.agenda || []; s.nopro = s.nopro || []; s.gente.forEach(g => { g.cal = g.cal || []; }); s.pro.forEach(p => { p.regalos = p.regalos || []; p.can.forEach(c => { const e = c.f.find(f => f.k === 'ent')?.st === 'ok'; c.aud = c.aud || []; c.cons = c.cons || []; c.ent.forEach(x => { x[2] = x[2] || ''; x[3] = x[3] ?? (e && x[1] ? 1 : 0); }); }); p.can.forEach(c => c.f.forEach(f => { f.lug = f.lug ?? FASES[f.k]?.[2] ?? ''; f.con = f.con || ''; }));
   p.pagos.forEach(x => { x.hs = x.hs || (x.p ? [{ v: x.p, f: x.f || p.abonos[0]?.f || iso(-20), m: 'Transferencia', o: 'Compañía' }] : []); }); });
   s.serv = s.serv || SERVICIOS(); s.fasesx = s.fasesx || {}; s.fin = s.fin || semillaFin(); s.equipox = s.equipox || []; EQUIPO.splice(0, EQUIPO.length, ...EQUIPO0, ...s.equipox); Object.assign(FASES, s.fasesx); return s; };
 
@@ -116,7 +115,7 @@ const seg = (cls, l, v, a, lab) => `<div class="${cls} seg" role="group" aria-la
 /* Volver: cada pantalla es un paso del historial del navegador, así sirven el botón y el gesto del celular. */
 const PASO = ['vista', 'sel', 'per', 'can', 'tab', 'ptab', 'lista', 'cv', 'dia', 'ftab', 'fmes'];
 const clavePaso = u => u.vista + (u.vista === 'proyectos' ? u.sel : u.per), esRapida = u => u.vista === 'clientes' && u.per > 0;
-const titulo = u => u.vista === 'inicio' ? 'Inicio' : u.vista === 'ficha' ? nom(G(u.per)) || 'Clientes' : u.vista === 'clientes' ? u.lista : u.vista === 'proyectos' ? (u.sel && P(u.sel)?.n) || 'Proyectos' : nomMod(MODULOS.find(m => m[0] === u.vista));
+const titulo = u => u.vista === 'inicio' ? 'Inicio' : u.vista === 'ficha' ? nom(G(u.per)) || 'Clientes' : u.vista === 'clientes' ? u.lista : u.vista === 'proyectos' ? (u.sel && P(u.sel)?.n) || 'Proyectos' : nomMod(MODULOS.find(m => m[0] === u.vista) || ['', 'Volver']);
 // El productor solo ve sus propios pagos.
 const nomMod = m => m[0] === 'finanzas' && R().propias ? 'Mis pagos' : m[1];
 const rotulo = () => history.state?.antes ? titulo(history.state.antes) : 'Inicio';
@@ -148,6 +147,7 @@ function pintar(arriba) {
   const dy = $('.det')?.scrollTop, r = R();
   if (U.sel && !(P(U.sel) && cans(P(U.sel)).length)) U.sel = 0;
   if (U.vista === 'ficha' && !G(U.per)) U.vista = 'clientes';
+  if (U.vista === 'entregas') U.vista = 'proyectos'; // quedó en el historial de quien usó una versión anterior
   if (['clientes', 'ficha'].includes(U.vista) && !r.contactos) U.vista = 'proyectos';
   $('#nav').innerHTML = [['inicio', 'Inicio', '<path d="M4 11 12 4l8 7v9h-5.500v-5.500h-5V20H4z"/>'], ...modulos()].map(m => `<button data-a="ir" data-x="${m[0]}" title="${nomMod(m)}" ${m[0] === (U.vista === 'ficha' ? 'clientes' : U.vista) ? 'aria-current="page"' : ''}>${svg(m[2])}<span>${m[0] === 'finanzas' ? nomMod(m) : m[1].split(' ')[0]}</span>${['inicio', ...LISTOS].includes(m[0]) ? '' : '<small>Pronto</small>'}</button>`).join('');
   const modo = document.documentElement.dataset.modo;
@@ -187,6 +187,7 @@ function avisos() {
         if (r.propias && f.st === 'proc' && f.nota) pon('espera', 1, `Te devolvieron ${min(f.k)}`, `${de}: ${f.nota}`, x);
         if (r.propias && f.st === 'pend' && turno(c, f)) pon('proc', 1, `Te toca empezar ${min(f.k)}`, de, x);
         if (r.propias && f.st === 'ok' && reciente(f.f)) pon('ok', 0, `${n} aprobada`, de, x);
+        if (!r.propias && f.k === 'ent' && turno(c, f)) pon('proc', r.aprueba, `${c.n} está por entregar`, `${c.ent.filter(z => z[1]).length} de ${c.ent.length} archivos listos`, x, 'Entrega');
         if (!r.propias && f.k === 'ent' && f.st === 'ok' && reciente(f.f)) pon('ok', 0, `${c.n} quedó entregada`, `${artista(p)}, ${fecha(f.f)}`, x);
       }
     }
@@ -213,7 +214,7 @@ function verAvisos() {
 function inicio() {
   const l = visibles(), r = R(), pa = l.flatMap(p => cans(p).flatMap(c => mias(c).filter(f => f.st === 'aprobar').map(f => [p, c, f])));
   const ab = l.filter(p => estPro(p) !== 'ok').length, deben = r.dinero ? teDeben() : 0, cl = S.gente.filter(g => g.cli), re = cl.filter(g => g.e === 'reactivar').length;
-  const txt = { clientes: `${cl.length} clientes, ${re} por reactivar`, proyectos: `${ab} abiertos${r.dinero ? `, te deben ${plata(deben)}` : ''}` };
+  const txt = { clientes: `${cl.length} clientes, ${re} por reactivar`, proyectos: `${ab} abiertos${cancionesPorEntregar(l).length ? `, ${cancionesPorEntregar(l).length} por entregar` : ''}${r.dinero ? `, te deben ${plata(deben)}` : ''}` };
   txt.finanzas = r.caja ? `${conSigno(caja())} en caja` : r.dinero ? `${cuenta(porCobrar().length, 'cobro pendiente', 'cobros pendientes')}` : `Te deben ${plata(deTrabajador(U.yo).falta)}`;
   const sem = proximas().filter(e => e.f <= iso(6)), nr = sem.filter(e => e.reu).length, ns = sem.length - nr; txt.calendario = sem.length ? juntar([ns && cuenta(ns, 'sesión', 'sesiones'), nr && cuenta(nr, 'reunión', 'reuniones')].filter(Boolean)) + ' en 7 días' : 'Nada en 7 días';
   const tarjetas = (m, cls) => m.length ? `<div class="modulos ${cls}">${m.map(m => `<button data-a="ir" data-x="${m[0]}" class="${txt[m[0]] ? 'listo' : ''}">${svg(m[2])}<b>${nomMod(m)}</b><span>${txt[m[0]] || 'Próximamente'}</span></button>`).join('')}</div>` : '';
@@ -226,17 +227,17 @@ function inicio() {
 function proyectos() {
   const r = R(), todos = visibles(), s = P(U.sel);
   const base = todos.filter(p => (U.asume === 'Todos' || p.asume === U.asume || !r.dinero) && (!U.q || norm([p.n, artista(p), p.tipo, ...p.can.map(c => c.n)].join(' ')).includes(norm(U.q))));
-  const ver = base.filter(p => (!U.est || estPro(p) === U.est) && (!U.pago || !r.dinero || estPago(p) === U.pago));
+  const ent = U.est === 'entregar' && !r.propias, est0 = EST[U.est] ? U.est : '', pe = cancionesPorEntregar(base), ver = ent ? pe.filter(([p]) => !U.pago || !r.dinero || estPago(p) === U.pago) : base.filter(p => (!est0 || estPro(p) === est0) && (!U.pago || !r.dinero || estPago(p) === U.pago));
   return `<div class="${s ? 'tiene' : ''}">${cabeza()}
-  <div class="cab"><h1>${r.propias ? 'Mis fases' : 'Proyectos'}</h1>${r.crea ? b('nuevo', '', svg(I.mas) + 'Nuevo proyecto', 'btn lleno') : ''}</div>
-  <div class="clave"><button class="plegar" data-a="clave" data-x="" aria-expanded="${!U.plegada}"><span>Colores y símbolos</span>${svg(I.der)}</button>${U.plegada ? (U.est || U.pago ? `<div class="activos">${U.est ? b('est', U.est, svg(EST[U.est][1]) + EST[U.est][0], 'chip c-' + U.est, 'aria-pressed="true"') : ''}${U.pago && r.dinero ? b('pago', U.pago, svg(PAGO[U.pago][1]) + PAGO[U.pago][0], 'chip', 'aria-pressed="true"') : ''}</div>` : '') : `<span>Cómo va</span><div>${Object.entries(EST).map(([k, v]) => b('est', k, svg(v[1]) + v[0] + `<small>${base.filter(p => estPro(p) === k).length}</small>`, 'chip c-' + k, `aria-pressed="${U.est === k}"`)).join('')}</div>
+  <div class="cab"><h1>${r.propias ? 'Mis fases' : 'Proyectos'}</h1><div class="acciones">${r.propias ? '' : b('est', 'entregar', svg('<path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M4 20h16"/>') + `Por entregar<small>${pe.length}</small>`, 'btn ch hueco pore', `aria-pressed="${ent}"`)}${r.crea ? b('nuevo', '', svg(I.mas) + 'Nuevo proyecto', 'btn lleno') : ''}</div></div>
+  <div class="clave"><button class="plegar" data-a="clave" data-x="" aria-expanded="${!U.plegada}"><span>Colores y símbolos</span>${svg(I.der)}</button>${U.plegada ? (est0 || U.pago ? `<div class="activos">${est0 ? b('est', est0, svg(EST[est0][1]) + EST[est0][0], 'chip c-' + est0, 'aria-pressed="true"') : ''}${U.pago && r.dinero ? b('pago', U.pago, svg(PAGO[U.pago][1]) + PAGO[U.pago][0], 'chip', 'aria-pressed="true"') : ''}</div>` : '') : `<span>Cómo va</span><div>${Object.entries(EST).map(([k, v]) => b('est', k, svg(v[1]) + v[0] + `<small>${base.filter(p => estPro(p) === k).length}</small>`, 'chip c-' + k, `aria-pressed="${U.est === k}"`)).join('')}</div>
   ${r.dinero ? `<span>Pago</span><div>${Object.entries(PAGO).map(([k, v]) => b('pago', k, svg(v[1]) + v[0] + `<small>${base.filter(p => estPago(p) === k).length}</small>`, 'chip', `aria-pressed="${U.pago === k}"`)).join('')}</div>` : ''}`}</div>
   <div class="barra"><div class="busca">${svg(I.busca)}<input class="campo" id="q" data-q="q" type="search" placeholder="Proyecto, artista o canción" aria-label="Buscar proyectos" value="${esc(U.q)}"></div>${r.dinero ? seg('quien', ['Todos', ...ASUME], U.asume, 'asume', 'Quién lo asume') : ''}</div>
-  <div class="zona ${s ? 'con' : ''}"><div class="lst">${ver.length ? `<div class="grupo">${ver.map(fila).join('')}</div>` : `<div class="vacio"><img src="contacto.webp" alt=""><h2>No hay proyectos así</h2><p class="suave">Prueba con otro nombre o quita los filtros.</p>${b('limpiar', '', 'Quitar filtros')}</div>`}</div>${s ? `<section class="det" aria-label="Proyecto abierto">${detalle(s)}</section>` : ''}</div></div>`;
+  <div class="zona ${s ? 'con' : ''}"><div class="lst">${ver.length ? `<div class="grupo">${ver.map(ent ? filaEnt : fila).join('')}</div>` : `<div class="vacio"><img src="contacto.webp" alt=""><h2>${ent ? 'Nada por entregar' : 'No hay proyectos así'}</h2><p class="suave">${ent ? 'Aquí salen las canciones que ya tienen todas sus fases aprobadas.' : 'Prueba con otro nombre o quita los filtros.'}</p>${b('limpiar', '', 'Quitar filtros')}</div>`}</div>${s ? `<section class="det" aria-label="Proyecto abierto">${detalle(s)}</section>` : ''}</div></div>`;
 }
 function fila(p) {
   const e = estPro(p), l = cans(p), var1 = l.length > 1, ab = U.abre[p.id], r = R();
-  return `<div class="pr"><button class="fila tinte c-${e} ${U.sel === p.id ? 'sel' : ''}" data-a="${var1 ? 'desplegar' : 'abrir'}" data-x="${p.id}" ${var1 ? `aria-expanded="${!!ab}"` : ''}><span class="bola c-${e}">${ico(e)}</span>
+  return `<div class="pr"><button class="fila tinte c-${e} ${U.sel === p.id ? 'sel' : ''}" data-a="${var1 ? 'desplegar' : 'abrir'}" data-x="${p.id}" ${var1 ? `aria-expanded="${!!ab}"` : ''}>${bolaP(p, e)}
   <span class="tit"><b>${esc(p.n)}</b><i>${esc(artista(p))}, ${var1 ? `${p.tipo === 'EP' ? 'EP' : p.tipo.toLowerCase()} de ${p.can.length} canciones` : p.tipo.toLowerCase()}</i></span>
   <span class="sit est c-${e}">${esc(frasePro(p))}</span>${barra(pct(l), e)}${r.dinero ? pago(p) : ''}<span class="fin">${r.dinero ? `<span class="etq">${p.asume}</span>` : ''}${svg(I.der)}</span></button>
   ${var1 && ab ? `<div class="subs">${l.map(c => { const x = estCan(c, p); return `<button class="sub1 tinte c-${x}" data-a="abrir" data-x="${p.id}|${c.id}"><b>${esc(c.n)}</b>${est(x, fraseCan(c, p))}${barra(pct([c]), x)}</button>`; }).join('')}${b('abrir', p.id, `Abrir ${p.tipo === 'EP' ? 'el EP' : p.tipo === 'Álbum' ? 'el álbum' : 'el proyecto'}`)}</div>` : ''}</div>`;
@@ -244,19 +245,19 @@ function fila(p) {
 
 function detalle(p) {
   const r = R(), l = cans(p), e = estPro(p), fs = l.flatMap(mias), ok = fs.filter(f => f.st === 'ok').length;
-  const tabs = ['Avance', ...(r.dinero ? ['Pagos'] : []), 'Archivos', ...(r.propias ? [] : ['Entrega'])];
+  const tabs = ['Avance', ...(r.dinero ? ['Pagos'] : []), ...(r.docs ? ['Documentos'] : []), 'Audios'];
   const t = tabs.includes(U.tab) ? U.tab : 'Avance';
   const prod = p.can.flatMap(c => c.f).flatMap(f => f.enc).find(w => W(w).rol === 'productor'), mp = p.pagos.find(x => x.w === U.yo);
-  return `<h1>${esc(p.n)}</h1><div class="datos">${est(e)}<span class="suave">${esc(artista(p))}, ${p.tipo === 'EP' ? 'EP' : p.tipo.toLowerCase()}</span>${r.dinero ? `<span class="etq">${p.asume}</span><span class="etq">${p.de}</span>` : ''}${p.due ? `<span class="suave">Entrega ${fecha(p.due)}</span>` : ''}</div>
+  return `<div class="titp">${portadaDe(p)}<h1>${esc(p.n)}</h1></div><div class="datos">${est(e)}<span class="suave">${esc(artista(p))}, ${p.tipo === 'EP' ? 'EP' : p.tipo.toLowerCase()}</span>${r.dinero ? `<span class="etq">${p.asume}</span><span class="etq">${p.de}</span>` : ''}${p.due ? `<span class="suave">Entrega ${fecha(p.due)}</span>` : ''}</div>
   <div class="gen"><div><b>${r.propias ? 'Tu avance' : 'Avance'}</b><span class="suave">${ok} de ${fs.length} ${fs.length === 1 ? 'fase aprobada' : 'fases aprobadas'}</span></div><span class="barrap c-${e}"><i style="width:${pct(l)}%"></i></span>
   ${r.dinero && cobra(p) ? `<div><b>Pagos</b>${pago(p)}</div><span class="barrap" style="--c:var(--texto)"><i style="width:${p.precio ? Math.min(100, 100 * abonado(p) / (cobro(p) || 1)) : 0}%"></i></span>` : ''}
   ${r.propias && mp ? `<div style="margin:1rem 0 0"><b>Tu pago: ${plata(mp.v)}</b><span class="suave">Recibiste ${plata(mp.p)}</span></div>` : ''}</div>
   ${r.crea && prod ? `<div class="acciones" style="margin-bottom:1.1rem">${b('como', prod, svg(I.ojo) + `Ver como ${W(prod).n.split(' ')[0]}, productor`)}</div>` : ''}
-  ${seg('tabs', tabs, t, 'tab', 'Secciones del proyecto')}<div class="hoja">${{ Avance: tAvance, Pagos: tPagos, Archivos: tArchivos, Entrega: tEntrega }[t](p)}</div>`;
+  ${seg('tabs', tabs, t, 'tab', 'Secciones del proyecto')}<div class="hoja">${{ Avance: tAvance, Pagos: tPagos, Documentos: tDocumentos, Audios: tAudios }[t](p)}</div>`;
 }
 function tAvance(p) {
   const r = R(), l = cans(p), ab = l.length === 1 ? l[0].id : U.can;
-  const canc = l.map(c => { const e = estCan(c, p), a = ab === c.id; return `<div class="cancion"><button data-a="can" data-x="${c.id}" aria-expanded="${a}"><b>${esc(c.n)}</b>${est(e, l.length > 1 ? fraseCan(c, p) : '')}<span class="segs">${mias(c).map(f => `<i class="c-${f.st === 'pend' ? '' : f.st}" title="${FASES[f.k][0]}"></i>`).join('')}</span></button>${a ? mias(c).map(f => fase(p, c, f)).join('') : ''}</div>`; }).join('');
+  const canc = l.map(c => { const e = estCan(c, p), a = ab === c.id; return `<div class="cancion"><button data-a="can" data-x="${c.id}" aria-expanded="${a}"><b>${esc(c.n)}</b>${est(e, l.length > 1 ? fraseCan(c, p) : '')}<span class="segs">${mias(c).map(f => `<i class="c-${f.st === 'pend' ? '' : f.st}" title="${FASES[f.k][0]}"></i>`).join('')}</span>${tonal(c) ? `<span class="tonal">${esc(tonal(c))}</span>` : ''}</button>${a ? `${r.aprueba || r.trabaja ? `<div class="tono">${b('dlg', `tono|${p.id}|${c.id}`, tonal(c) ? 'Cambiar tonalidad y BPM' : 'Agregar tonalidad y BPM', 'enl')}</div>` : ''}` + mias(c).map(f => fase(p, c, f)).join('') : ''}</div>`; }).join('');
   const cl = G(p.cli), quien = (g, papel, col) => `<li><button class="enl pers" data-a="ficha" data-x="${g.id}|${p.id}" aria-label="Abrir la ficha de ${esc(nom(g))}">${esc(nom(g))}${svg(I.der)}</button><span class="der">${esc(papel)}</span><span class="suave ancho">${esc(g.tel || g.mail || 'Sin contacto')}</span>${col && r.califica && (r.aprueba || califEn(g, p.id)) ? `<span class="cali ancho">${califEn(g, p.id) ? estrella(califEn(g, p.id).v) : ''}${r.aprueba ? b('dlg', `calificar|${g.id}|${p.id}`, califEn(g, p.id) ? 'Cambiar calificación' : 'Calificar', 'enl', `aria-label="Calificar a ${esc(nom(g))}"`) : ''}</span>` : ''}</li>`;
   return `<section><div class="sub"><h2>${r.propias ? 'Tu trabajo' : l.length > 1 ? 'Canciones' : 'Fases'}</h2>${r.crea && ['EP', 'Álbum'].includes(p.tipo) ? b('dlg', `cancion|${p.id}`, 'Agregar canción') : ''}</div>${canc}</section>
   ${r.contactos ? `<section><div class="sub"><h2>Personas</h2>${r.crea ? b('dlg', `colab|${p.id}`, 'Agregar colaborador') : ''}<p>Los productores no ven estos contactos.</p></div><ul class="lista">${cl ? quien(cl, cobra(p) ? 'Cliente' : 'Artista') : `<li><b>${esc(artista(p))}</b><span class="der">Artista</span></li>`}${p.col.map(([g, papel]) => quien(G(g), papel, 1)).join('')}</ul></section>` : ''}
@@ -264,19 +265,18 @@ function tAvance(p) {
   ${p.uso && !r.propias ? `<section><div class="sub"><h2>Dónde va a sonar</h2></div>${nada(esc(p.uso))}</section>` : ''}`;
 }
 function fase(p, c, f) {
-  const r = R(), x = `${p.id}|${c.id}|${f.k}`, act = turno(c, f), mia = f.enc.includes(U.yo), puede = r.aprueba || (r.trabaja && mia), ent = f.k === 'ent';
+  if (f.k === 'ent') return entrega(p, c, f);
+  const r = R(), x = `${p.id}|${c.id}|${f.k}`, act = turno(c, f), mia = f.enc.includes(U.yo), puede = r.aprueba || (r.trabaja && mia);
   const regalo = cobra(p) && p.regalos.find(z => z[0] === f.k), choca = f.lug && f.lug !== 'Otro lugar' && alLado(c, f).find(z => z.lug === f.lug);
-  const est1 = f.st === 'ok' ? (ent ? 'Entregada' : 'Aprobada') : f.st === 'pend' ? (act ? 'Lista para empezar' : 'Más adelante') : EST[f.st][0];
+  const est1 = f.st === 'ok' ? 'Aprobada' : f.st === 'pend' ? (act ? 'Lista para empezar' : 'Más adelante') : EST[f.st][0];
   const bt = [];
   if (act && puede) {
-    if (ent) { if (r.aprueba) bt.push(b('fok', x, 'Marcar como entregada', 'btn ch lleno'), b('tab', 'Entrega', 'Ver archivos finales')); }
-    else {
       if (f.st === 'pend') bt.push(b('fst', x + '|proc', 'Empezar', 'btn ch lleno'));
       if (f.st === 'espera') bt.push(b('fst', x + '|proc', 'Ya llegó, seguir', 'btn ch lleno'));
       if (f.st === 'proc') bt.push(r.aprueba ? b('fok', x, 'Terminar y aprobar', mia ? 'btn ch lleno' : 'btn ch hueco') : b('fst', x + '|aprobar', 'Enviar a aprobación', 'btn ch lleno'));
       if (f.st === 'aprobar' && r.aprueba) bt.push(b('fok', x, 'Aprobar', 'btn ch lleno'), b('dlg', 'devolver|' + x, 'Devolver'));
       if (['pend', 'proc'].includes(f.st)) bt.push(b('dlg', 'espera|' + x, 'Espera algo'));
-    }
+      if (f.k === 'mez' && f.st !== 'pend') bt.push(b('dlg', `mezcla|${p.id}|${c.id}`, 'Agregar mezcla'));
   }
   if (r.aprueba && f.st === 'ok' && !c.f.some(z => z.st === 'ok' && antes(c, z).includes(f))) bt.push(b('freab', x, 'Reabrir', 'enl'));
   return `<div class="fase c-${f.st} ${act ? 'ya' : ''}">${ico(f.st)}<div><header><b>${FASES[f.k][0]}</b><span>${est1}</span></header>
@@ -299,19 +299,7 @@ function tPagos(p) {
   ${c && p.precio ? `<section><div class="sub"><h2>Lo que queda</h2></div>${nada(`${plata(cobro(p))} que paga el cliente menos ${plata(costo(p))} de equipo y gastos: <b style="color:var(--texto)">${cobro(p) < costo(p) ? '-' : ''}${plata(Math.abs(cobro(p) - costo(p)))}</b>`)}</section>` : ''}`;
 }
 const cuota = x => x.p < x.v / 2 ? Math.round(x.v / 2) - x.p : x.v - x.p;
-const enlace = u => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">Abrir enlace</a>` : '<span class="suave">Ejemplo sin archivo</span>';
-function tArchivos(p) {
-  const r = R(), l = p.can.filter(c => c.f.some(f => f.k === 'mez'));
-  return `${r.docs ? `<section><div class="sub"><h2>Documentos</h2>${b('dlg', `doc|${p.id}`, 'Agregar documento')}<p>Contratos y facturas. Solo los ven el dueño y el administrativo.</p></div>${p.docs.length ? `<ul class="lista">${p.docs.map(d => `<li><b>${esc(d[1])}</b><span class="der">${esc(d[0])}</span>${enlace(d[2])}<span class="der suave">${fecha(d[3])}</span></li>`).join('')}</ul>` : nada('Falta el contrato de este proyecto.')}</section>` : ''}
-  <section><div class="sub"><h2>Carpeta de trabajo</h2>${b('dlg', `trab|${p.id}`, 'Agregar archivo')}<p>Letras, referencias y audios que ve el equipo del proyecto.</p></div>${p.trab.length ? `<ul class="lista">${p.trab.map(d => `<li><b>${esc(d[0])}</b><span class="der suave">${fecha(d[2])}</span>${enlace(d[1])}</li>`).join('')}</ul>` : nada('La carpeta está vacía.')}</section>
-  ${r.propias ? '' : l.map(c => `<section><div class="sub"><h2>Mezclas${l.length > 1 ? ' de ' + esc(c.n) : ''}</h2>${r.aprueba ? b('dlg', `mezcla|${p.id}|${c.id}`, 'Agregar mezcla') : ''}</div>${c.mez.length ? `<ul class="lista">${c.mez.map((m, i) => `<li><b>Mezcla ${i + 1}</b>${m[2] ? est('ok', 'La aprobada') : r.aprueba ? b('mezok', `${p.id}|${c.id}|${i}`, 'Marcar aprobada', 'enl') : '<span></span>'}<span class="suave">${esc(m[0])}</span><span class="der suave">${fecha(m[1])}</span></li>`).join('')}</ul>` : nada('Todavía no hay mezclas.')}</section>`).join('')}`;
-}
-function tEntrega(p) {
-  const r = R(), falta = suma(p.can, c => c.ent.filter(x => !x[1]).length);
-  return `${falta || (cobra(p) && r.dinero && (saldo(p) || !p.precio)) ? `<p class="ojo">${[falta && `Faltan ${falta} archivos por entregar.`, r.dinero && cobra(p) && saldo(p) && `El cliente debe ${plata(saldo(p))}.`, r.dinero && cobra(p) && !p.precio && 'El precio está por definir.'].filter(Boolean).join(' ')}</p>` : ''}
-  ${p.can.map(c => `<section><div class="sub"><h2>${p.can.length > 1 ? esc(c.n) : 'Archivos finales'}</h2><span class="suave">${c.ent.filter(x => x[1]).length} de ${c.ent.length}</span></div><div class="grupo">${c.ent.map((x, i) => `<button class="marca1" data-a="ent" data-x="${p.id}|${c.id}|${i}" aria-pressed="${!!x[1]}" ${r.aprueba ? '' : 'disabled'}>${svg(x[1] ? EST.ok[1] : O)}${x[0]}</button>`).join('')}</div></section>`).join('')}`;
-}
-
+const enlace = u => `<a href="${esc(u)}" target="_blank" rel="noopener">Abrir enlace</a>`;
 /* Formularios */
 const campo = (n, t, at = '', nota = '') => `<label>${t}<input class="campo" name="${n}" id="f-${n}" autocomplete="off" ${at}></label>${nota ? `<p class="nota">${nota}</p>` : ''}`;
 const ops = (n, t, l, v, tipo = 'radio') => `<fieldset id="g-${n}"><legend>${t}</legend><div class="ops">${l.map((o, i) => { const [k, x] = Array.isArray(o) ? o : [o, o]; return `<label><input type="${tipo}" name="${n}" id="f-${n}-${i}" value="${k}" ${[].concat(v).includes(k) ? 'checked' : ''}><span>${x}</span></label>`; }).join('')}</div></fieldset>`;
@@ -376,7 +364,7 @@ const DLG = {
       if (!cabe(c)) throw 'Ya hay una fase empezada que depende de esto. Apruébala o termina la anterior primero.';
       (d.get('todas') ? P(id).can : [c]).forEach(c => { const f = c.f.find(f => f.k === k); if (!f || f.st === 'ok') return; f.enc = [...e]; if (d.has('lug')) f.lug = d.get('lug'); if (cabe(c)) f.con = con; }); return 'Fase organizada';
     } }; },
-  cancion: id => ({ t: 'Agregar canción', ok: 'Agregar', h: campo('n', 'Nombre', 'required'), go(d) { const p = P(id), z = p.can[0]; const c = armarCancion(++S.n, d.get('n').trim() || 'Sin nombre', z.f.map(f => f.k), 'full'); c.ent = z.ent.map(x => [x[0], false]); c.f.forEach(f => { const y = z.f.find(y => y.k === f.k); f.enc = [...y.enc]; f.lug = y.lug; f.con = y.con; }); p.can.push(c); U.can = c.id; return 'Canción agregada'; } }),
+  cancion: id => ({ t: 'Agregar canción', ok: 'Agregar', h: campo('n', 'Nombre', 'required'), go(d) { const p = P(id), z = p.can[0]; const c = armarCancion(++S.n, d.get('n').trim() || 'Sin nombre', z.f.map(f => f.k), 'full'); c.ent = z.ent.map(x => [x[0], false, '', 0]); c.f.forEach(f => { const y = z.f.find(y => y.k === f.k); f.enc = [...y.enc]; f.lug = y.lug; f.con = y.con; }); p.can.push(c); U.can = c.id; return 'Canción agregada'; } }),
   colab: id => ({ t: 'Agregar colaborador', s: 'Elige a alguien o escribe un nombre nuevo.', ok: 'Agregar', sync(f) { $('#n-col').textContent = resena(f.elements.n.value); }, h: elegirCol(id) + campo('n', 'Nombre', 'required list="dl"') + gente(g => g.col) + '<p class="nota" id="n-col"></p>' + campo('p', '¿Qué hace en este proyecto?', 'placeholder="Coros, composición, guitarra"') + campo('tel', 'Teléfono (opcional)', 'type="tel"'), go(d) { const n = d.get('n').trim(); if (!n) throw 'Escribe el nombre.'; const pa = d.get('p').trim() || 'Colaborador', g = persona(n, 'col', pa), t = d.get('tel').trim(); if (t) g.tel = t; const p = P(id); if (p.col.some(c => c[0] === g.id)) throw 'Esa persona ya está en el proyecto.'; p.col.push([g.id, pa]); return 'Colaborador agregado'; } }),
   regalo: id => { const p = P(id), ks = Object.keys(FASES).filter(k => k !== 'ent' && p.can.some(c => c.f.some(f => f.k === k))), de = k => p.regalos.find(x => x[0] === k); return { t: 'Cortesía por partes', s: 'Marca lo que asume el estudio y cuánto vale. El cliente le paga el resto a la empresa.', ok: 'Guardar',
     h: ks.map(k => `<div class="regalo"><label class="w"><input type="checkbox" name="k" id="f-k${k}" value="${k}" ${de(k) ? 'checked' : ''}><span>${FASES[k][0]}</span></label><label id="z-v${k}" hidden>¿Cuánto vale?<input class="campo" name="v${k}" id="f-v${k}" autocomplete="off" inputmode="numeric" data-plata value="${de(k) ? plata(de(k)[1]) : ''}"></label></div>`).join('') + `<p class="nota" id="n-reg"></p>${p.can.length > 1 ? '<p class="nota">Vale para todas las canciones del proyecto.</p>' : ''}`,
@@ -386,9 +374,6 @@ const DLG = {
       if (sin) throw `Escribe cuánto vale ${min(sin[0])}.`; if (p.precio && t > p.precio) throw 'La cortesía es mayor que el precio.'; if (p.precio && p.precio - t < abonado(p)) throw `El cliente ya abonó ${plata(abonado(p))}. La cortesía puede ser máximo ${plata(p.precio - abonado(p))}.`;
       if (JSON.stringify(l) === JSON.stringify(p.regalos)) return ''; p.regalos = l; anota(p, 'Cortesía', l.length ? `${FASES[l[0][0]][0]}${l.length > 1 ? ' y otras partes' : ''} de ${p.n}, por ${plata(t)}.` : `Se quitó la cortesía de ${p.n}.`); return l.length ? `Cortesía de ${plata(t)} guardada` : 'Cortesía quitada';
     } }; },
-  doc: id => ({ t: 'Agregar documento', s: 'Por ahora se guarda el enlace de Drive. Más adelante podrás subir el archivo desde aquí.', ok: 'Guardar', h: ops('k', 'Tipo', ['Contrato', 'Factura', 'Otro'], 'Contrato') + campo('n', 'Nombre', 'required') + campo('u', 'Enlace de Drive (opcional)', 'inputmode="url" placeholder="https://"'), go(d) { P(id).docs.push([d.get('k'), d.get('n').trim(), url(d.get('u')), iso()]); return 'Documento guardado'; } }),
-  trab: id => ({ t: 'Agregar archivo', s: 'Lo verá el equipo del proyecto.', ok: 'Guardar', h: campo('n', 'Nombre', 'required') + campo('u', 'Enlace de Drive (opcional)', 'inputmode="url" placeholder="https://"'), go(d) { P(id).trab.push([d.get('n').trim(), url(d.get('u')), iso()]); return 'Archivo guardado'; } }),
-  mezcla: (id, ci) => ({ t: `Mezcla ${Cn(P(id), ci).mez.length + 1}`, s: 'El número se pone solo.', ok: 'Guardar', h: campo('n', '¿Qué cambió?', 'required'), go(d) { Cn(P(id), ci).mez.push([d.get('n').trim(), iso(), false]); return 'Mezcla guardada'; } }),
 };
 // Lo que pasa en un proyecto queda en el historial de su cliente.
 const anota = (p, m, t) => G(p.cli)?.h.unshift([iso(), m, t, 'Automático']);
@@ -423,7 +408,7 @@ const A = {
   desplegar: x => { U.abre[x] = !U.abre[x]; pintar(); },
   abrir: x => { const [p, c] = x.split('|').map(Number); const nueva = U.sel !== p, otra = U.vista !== 'proyectos'; Object.assign(U, {  vista: 'proyectos', sel: p, tab: 'Avance' }); if (c || nueva) U.can = c || 0; pintar(otra); if (nueva && innerWidth < 960) scrollTo(0, 0); if (nueva && $('.det')) $('.det').scrollTop = 0; },
   atras: () => { if (history.state?.n) history.back(); else A.ir('inicio'); }, menu: () => menu(false), avisos: () => verAvisos(),
-  aviso: x => { const [a, t] = x.split('/'); if (a[0] === 's') return verEv(a.slice(1)); if (a[0] === 'n') return verNo(a.slice(1)); if (a[0] === '$') return A.fin(t); $('#dlg').close(); A.abrir(a); if (t !== 'Avance') A.tab(t); },
+  aviso: x => { const [a, t] = x.split('/'); if (a[0] === 's') return verEv(a.slice(1)); if (a[0] === 'n') return verNo(a.slice(1)); if (a[0] === '$') return A.fin(t); $('#dlg').close(); if (t === 'Entrega') return A.aentrega(a); A.abrir(a); if (t !== 'Avance') A.tab(t); },
   tab: x => { U.tab = x; pintar(); }, can: x => { U.can = U.can === +x ? 0 : +x; pintar(); },
   nuevo: x => abrirDlg('nuevo|' + x), dlg: abrirDlg, cerrarDlg: () => $('#dlg').close(),
   ponercol: x => { const e = $('#f-n'); e.value = nom(G(x)); e.dispatchEvent(new Event('input', { bubbles: true })); },
@@ -433,8 +418,8 @@ const A = {
   reiniciar: () => { $('#dlg').close(); cambio(() => { S = completar(semilla()); Object.assign(U, { sel: 0, per: 0, abre: {}, can: 0 }); return 'Datos de ejemplo restaurados'; }); },
   deshacer: () => { if (!previo) return; S = JSON.parse(previo); previo = null; completar(S); guardar(); pintar(); avisar('Cambio deshecho'); },
   fst: x => { const [p, c, k, st] = x.split('|'); cambio(() => { const f = Fa(p, c, k); f.st = st; if (st === 'proc') f.esp = ''; else f.nota = ''; return { proc: 'Fase en proceso', aprobar: 'Enviada al dueño para aprobar' }[st]; }); },
-  fok: x => { const [p, c, k] = x.split('|'); cambio(() => { const f = Fa(p, c, k); f.st = 'ok'; f.f = iso(); f.nota = f.esp = ''; const s = actual(Cn(P(p), c)); if (P(p).can.every(c => !actual(c))) anota(P(p), 'Proyecto', `${P(p).n} quedó terminado y entregado.`); return k === 'ent' ? 'Canción entregada' : `${FASES[k][0]} aprobada. ${s.st === 'pend' ? 'Sigue' : 'Falta'} ${min(s.k)}`; }); },
-  freab: x => { const [p, c, k] = x.split('|'); cambio(() => { Fa(p, c, k).st = 'proc'; const q = Cn(P(p), c), y = Fa(p, c, k); q.f.forEach(z => { if (antes(q, z).includes(y)) z.st = 'pend'; }); return 'Fase reabierta'; }); },
+  fok: x => { const [p, c, k] = x.split('|'); cambio(() => { const f = Fa(p, c, k), mz = Cn(P(p), c).mez; if (k === 'mez' && mz.length && !mz.some(m => m[2])) mz[mz.length - 1][2] = true; f.st = 'ok'; f.f = iso(); f.nota = f.esp = ''; const s = actual(Cn(P(p), c)); return `${FASES[k][0]} aprobada. ${s.st === 'pend' ? 'Sigue' : 'Falta'} ${min(s.k)}`; }); },
+  freab: x => { const [p, c, k] = x.split('|'); cambio(() => { const q = Cn(P(p), c), y = Fa(p, c, k); y.st = k === 'ent' ? 'pend' : 'proc'; q.ent.forEach(z => { z[3] = 0; if (k !== 'ent') z[1] = false; }); q.f.forEach(z => { if (antes(q, z).includes(y)) z.st = 'pend'; }); return k === 'ent' ? 'Lista para volver a entregar' : 'Fase reabierta'; }); },
   anular: x => { const [p, a] = x.split('|').map(Number); cambio(() => { const z = P(p).abonos.find(z => z.id === a); z.x = 1; anota(P(p), 'Pago', `Se anuló el abono de ${plata(z.v)} a ${P(p).n}.`); return 'Abono anulado'; }); },
   mezok: x => { const [p, c, i] = x.split('|').map(Number); cambio(() => { Cn(P(p), c).mez.forEach((m, j) => m[2] = j === i); return `Mezcla ${i + 1} aprobada`; }); },
   ent: x => { const [p, c, i] = x.split('|').map(Number); cambio(() => { const e = Cn(P(p), c).ent[i]; e[1] = !e[1]; return ''; }); },
