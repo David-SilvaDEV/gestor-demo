@@ -1,6 +1,6 @@
 # Demostración del Gestor Deities
 
-Maqueta navegable con datos inventados. Funcionan Clientes, Proyectos, Calendario, Contratos, Finanzas y Trabajadores, conectados entre sí. No tiene servidor ni base de datos: lo que se cambia queda solo en el navegador de quien la usa, y se reinicia desde "Ver como otra persona".
+Maqueta navegable con datos inventados. Funcionan Clientes, Proyectos, Tareas, Calendario, Contratos, Finanzas y Trabajadores, conectados entre sí. No tiene servidor ni base de datos: lo que se cambia queda solo en el navegador de quien la usa, y se reinicia desde "Ver como otra persona".
 
 Verla: https://david-silvadev.github.io/gestor-demo/
 
@@ -14,6 +14,7 @@ Verla: https://david-silvadev.github.io/gestor-demo/
 - `trabajadores.js`: equipo, roles, permisos, áreas, mánagers con sus artistas y estrellas de rendimiento. Los permisos solo se simulan con "Ver como": sin servidor no protegen nada.
 - `contratos.js`: plantillas y contratos que un mánager sube y el dueño aprueba.
 - `productor.js`: proyectos que crea un productor con sus fases y sin precios, y el historial propio en PDF.
+- `tareas.js`: tareas por día, semana, mes o proyecto, con partes, tiempos, repeticiones y registro de lo no completado. Las fases de una canción no se copian aquí.
 - `estilo.css`: apariencia.
 
 Al publicar, sube el número `?v=` en `index.html`.
