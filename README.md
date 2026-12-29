@@ -7,7 +7,7 @@ Verla: https://david-silvadev.github.io/gestor-demo/
 - `datos.js`: datos de ejemplo, fases, servicios y permisos de cada rol.
 - `app.js`: estado, navegación, Inicio y Proyectos.
 - `clientes.js`: Clientes, Prospectos y Colaboradores. Una sola ficha por persona.
-- `calendario.js`: sesiones, espacios abiertos, compromisos y días cerrados.
+- `calendario.js`: sesiones, reuniones, espacios abiertos, compromisos y días cerrados.
 - `estilo.css`: apariencia.
 
 Al publicar, sube el número `?v=` en `index.html`.

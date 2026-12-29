@@ -335,12 +335,12 @@ dt { color: var(--suave); } dd { text-align: right; overflow-wrap: anywhere; min
 .ev { display: flex; gap: .5rem; width: 100%; padding: .6rem; border-radius: var(--r-campo); outline-offset: -3px; } .ev:disabled { cursor: default; }
 .ev > svg { width: 1.05rem; height: 1.05rem; margin-top: .1rem; color: var(--c); } .ev > span { min-width: 0; } .ev b, .ev i, .ev em { display: block; font-style: normal; overflow-wrap: anywhere; }
 .ev b { font-weight: 600; font-size: .9375rem; line-height: 1.25; } .ev i { font-size: .8125rem; color: var(--suave); } .ev em { font-size: .8125rem; font-weight: 550; color: var(--c); }
-.ev.libre { border: 1.5px dashed color-mix(in srgb, var(--c) 55%, transparent); } .ev.tinte { --t: 13%; } [data-modo=claro] .ev.tinte { --t: 9%; }
+.ev.libre, .ev.propuesta { border: 1.5px dashed color-mix(in srgb, var(--c) 55%, transparent); } .ev.tinte { --t: 13%; } [data-modo=claro] .ev.tinte { --t: 9%; }
 .evs, .deldia > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: .5rem; } .evs .ev, .deldia .ev { padding: .85rem 1rem; }
 .mes { background: var(--panel); border-radius: var(--r-grupo); padding: .75rem; } .sem, .cuad { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; } .sem span { padding: .25rem .5rem .5rem; font-size: .8125rem; color: var(--suave); }
 .cuad button { display: flex; flex-direction: column; gap: .2rem; min-height: 6.25rem; padding: .4rem; border-radius: 10px; outline-offset: -3px; } .cuad button:hover { background: color-mix(in srgb, var(--relleno) 50%, transparent); } .cuad [aria-pressed=true] { background: var(--relleno); }
 .cuad b { font-weight: 550; font-variant-numeric: tabular-nums; } .cuad .fuera b { color: var(--suave); font-weight: 400; } .cuad .hoy b { display: grid; place-items: center; width: 1.7rem; height: 1.7rem; margin: -.1rem; border-radius: 50%; background: var(--bronce); color: var(--sobre-bronce); }
-.cuad i { font-style: normal; } .pts { display: none; gap: 3px; } .pts i, .pistas i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.cuad i { font-style: normal; } .cas { display: grid; gap: .5rem; margin-bottom: .6rem; } .pts { display: none; gap: 3px; } .pts i, .pistas i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); } .pts i.hue, .pistas i.hue { background: none; border: 1.5px solid var(--c); }
 .txts { display: grid; gap: 2px; min-width: 0; } .txts i { font-size: .75rem; padding: .1rem .35rem; border-radius: 5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; background: color-mix(in srgb, var(--c) 15%, var(--panel)); } .txts small { font-size: .75rem; color: var(--texto); padding-left: .35rem; }
 .pistas { display: flex; flex-wrap: wrap; gap: .3rem 1rem; padding: .75rem .4rem .1rem; font-size: .8125rem; color: var(--suave); } .pistas span { display: inline-flex; align-items: center; gap: .4rem; }
 .deldia { margin-top: 1.25rem; } .deldia h2 { margin-bottom: .6rem; }
@@ -351,6 +351,7 @@ input[type=date], input[type=time] { -webkit-appearance: none; appearance: none;
 @media (max-width: 70rem) { .semana { grid-template-columns: 1fr; } .dia { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); gap: .5rem; min-height: 0; padding: .7rem; } .dia h3 { flex-direction: column; gap: 0; margin: 0; padding: .1rem .25rem; } .dia p { padding: .55rem 0; } }
 @media (max-width: 55.99rem) { .cuad button { min-height: 3.4rem; align-items: center; } .txts { display: none; } .pts { display: flex; } .sem span { text-align: center; padding-inline: 0; } }
 @media (max-width: 40rem) { .modulos.listos .listo { min-height: 9rem; padding: 1.15rem; } .modulos.listos .listo svg { width: 2.75rem; height: 2.75rem; padding: .6rem; } .modulos.listos .listo b { font-size: 1.6rem; } }
+@media (max-width: 40rem) { .cals { display: grid; grid-template-columns: 1fr 1fr; } .cals .btn { padding: 0 .5rem; } }
 @media (max-width: 40rem) { .calv { width: 100%; } .calnav { width: 100%; } .calnav h2 { flex: 1; min-width: 0; font-size: 1.125rem; } .cab .acciones { width: 100%; } }
 
 /* Avisos */
