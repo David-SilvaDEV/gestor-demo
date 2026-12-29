@@ -226,14 +226,16 @@ function inicio() {
 
 function proyectos() {
   const r = R(), todos = visibles(), s = P(U.sel);
-  const base = todos.filter(p => (U.asume === 'Todos' || p.asume === U.asume || !r.dinero) && (!U.q || norm([p.n, artista(p), p.tipo, ...p.can.map(c => c.n)].join(' ')).includes(norm(U.q))));
-  const ent = U.est === 'entregar' && !r.propias, est0 = EST[U.est] ? U.est : '', pe = cancionesPorEntregar(base), ver = ent ? pe.filter(([p]) => !U.pago || !r.dinero || estPago(p) === U.pago) : base.filter(p => (!est0 || estPro(p) === est0) && (!U.pago || !r.dinero || estPago(p) === U.pago));
+  const todo = todos.filter(p => (U.asume === 'Todos' || p.asume === U.asume || !r.dinero) && (!U.q || norm([p.n, artista(p), p.tipo, ...p.can.map(c => c.n)].join(' ')).includes(norm(U.q))));
+  // Lo entregado sale de la lista principal y queda en su propia vista.
+  const dl = U.est === 'entregados', base = todo.filter(p => !entregadoP(p)), del = todo.filter(entregadoP), hoja = dl ? del : base, ent = U.est === 'entregar' && !r.propias, est0 = EST[U.est] ? U.est : '', pe = cancionesPorEntregar(base), ver = ent ? pe.filter(([p]) => !U.pago || !r.dinero || estPago(p) === U.pago) : dl ? del.filter(p => !U.pago || !r.dinero || estPago(p) === U.pago).sort((a, z) => fechaEnt(z).localeCompare(fechaEnt(a))) : base.filter(p => (!est0 || estPro(p) === est0) && (!U.pago || !r.dinero || estPago(p) === U.pago));
   return `<div class="${s ? 'tiene' : ''}">${cabeza()}
-  <div class="cab"><h1>${r.propias ? 'Mis fases' : 'Proyectos'}</h1><div class="acciones">${r.propias ? '' : b('est', 'entregar', svg('<path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M4 20h16"/>') + `Por entregar<small>${pe.length}</small>`, 'btn ch hueco pore', `aria-pressed="${ent}"`)}${r.crea ? b('nuevo', '', svg(I.mas) + 'Nuevo proyecto', 'btn lleno') : ''}</div></div>
-  <div class="clave"><button class="plegar" data-a="clave" data-x="" aria-expanded="${!U.plegada}"><span>Colores y símbolos</span>${svg(I.der)}</button>${U.plegada ? (est0 || U.pago ? `<div class="activos">${est0 ? b('est', est0, svg(EST[est0][1]) + EST[est0][0], 'chip c-' + est0, 'aria-pressed="true"') : ''}${U.pago && r.dinero ? b('pago', U.pago, svg(PAGO[U.pago][1]) + PAGO[U.pago][0], 'chip', 'aria-pressed="true"') : ''}</div>` : '') : `<span>Cómo va</span><div>${Object.entries(EST).map(([k, v]) => b('est', k, svg(v[1]) + v[0] + `<small>${base.filter(p => estPro(p) === k).length}</small>`, 'chip c-' + k, `aria-pressed="${U.est === k}"`)).join('')}</div>
-  ${r.dinero ? `<span>Pago</span><div>${Object.entries(PAGO).map(([k, v]) => b('pago', k, svg(v[1]) + v[0] + `<small>${base.filter(p => estPago(p) === k).length}</small>`, 'chip', `aria-pressed="${U.pago === k}"`)).join('')}</div>` : ''}`}</div>
+  <div class="cab"><h1>${r.propias ? 'Mis fases' : 'Proyectos'}</h1>${r.crea ? b('nuevo', '', svg(I.mas) + 'Nuevo proyecto', 'btn lleno') : ''}</div>
+  ${vistasP(base.length, r.propias ? -1 : pe.length, del.length, ent ? 'entregar' : dl ? 'entregados' : '')}
+  <div class="clave"><button class="plegar" data-a="clave" data-x="" aria-expanded="${!U.plegada}"><span>Colores y símbolos</span>${svg(I.der)}</button>${U.plegada ? (est0 || U.pago ? `<div class="activos">${est0 ? b('est', est0, svg(EST[est0][1]) + EST[est0][0], 'chip c-' + est0, 'aria-pressed="true"') : ''}${U.pago && r.dinero ? b('pago', U.pago, svg(PAGO[U.pago][1]) + PAGO[U.pago][0], 'chip', 'aria-pressed="true"') : ''}</div>` : '') : `<span>Cómo va</span><div>${Object.entries(EST).map(([k, v]) => b('est', k, svg(v[1]) + v[0] + `<small>${k === 'ok' && !r.propias ? del.length : base.filter(p => estPro(p) === k).length}</small>`, 'chip c-' + k, `aria-pressed="${U.est === k || (dl && k === 'ok' && !r.propias)}"`)).join('')}</div>
+  ${r.dinero ? `<span>Pago</span><div>${Object.entries(PAGO).map(([k, v]) => b('pago', k, svg(v[1]) + v[0] + `<small>${hoja.filter(p => estPago(p) === k).length}</small>`, 'chip', `aria-pressed="${U.pago === k}"`)).join('')}</div>` : ''}`}</div>
   <div class="barra"><div class="busca">${svg(I.busca)}<input class="campo" id="q" data-q="q" type="search" placeholder="Proyecto, artista o canción" aria-label="Buscar proyectos" value="${esc(U.q)}"></div>${r.dinero ? seg('quien', ['Todos', ...ASUME], U.asume, 'asume', 'Quién lo asume') : ''}</div>
-  <div class="zona ${s ? 'con' : ''}"><div class="lst">${ver.length ? `<div class="grupo">${ver.map(ent ? filaEnt : fila).join('')}</div>` : `<div class="vacio"><img src="contacto.webp" alt=""><h2>${ent ? 'Nada por entregar' : 'No hay proyectos así'}</h2><p class="suave">${ent ? 'Aquí salen las canciones que ya tienen todas sus fases aprobadas.' : 'Prueba con otro nombre o quita los filtros.'}</p>${b('limpiar', '', 'Quitar filtros')}</div>`}</div>${s ? `<section class="det" aria-label="Proyecto abierto">${detalle(s)}</section>` : ''}</div></div>`;
+  <div class="zona ${s ? 'con' : ''}"><div class="lst">${ver.length ? `<div class="grupo">${ver.map(ent ? filaEnt : dl ? filaDel : fila).join('')}</div>` : `<div class="vacio"><img src="contacto.webp" alt=""><h2>${ent ? 'Nada por entregar' : dl && !del.length && !U.q ? 'Todavía no hay entregados' : 'No hay proyectos así'}</h2><p class="suave">${ent ? 'Aquí salen las canciones que ya tienen todas sus fases aprobadas.' : dl && !del.length && !U.q ? 'Un proyecto pasa aquí cuando se entregan todas sus canciones.' : 'Prueba con otro nombre o quita los filtros.'}</p>${b('limpiar', '', 'Quitar filtros')}</div>`}${U.q && !dl && !ent && del.length ? `<p class="tambien">${b('plista', 'entregados', `${cuenta(del.length, 'resultado', 'resultados')} en Entregados`, 'enl')}</p>` : ''}</div>${s ? `<section class="det" aria-label="Proyecto abierto">${detalle(s)}</section>` : ''}</div></div>`;
 }
 function fila(p) {
   const e = estPro(p), l = cans(p), var1 = l.length > 1, ab = U.abre[p.id], r = R();
@@ -253,6 +255,7 @@ function detalle(p) {
   ${r.dinero && cobra(p) ? `<div><b>Pagos</b>${pago(p)}</div><span class="barrap" style="--c:var(--texto)"><i style="width:${p.precio ? Math.min(100, 100 * abonado(p) / (cobro(p) || 1)) : 0}%"></i></span>` : ''}
   ${r.propias && mp ? `<div style="margin:1rem 0 0"><b>Tu pago: ${plata(mp.v)}</b><span class="suave">Recibiste ${plata(mp.p)}</span></div>` : ''}</div>
   ${r.crea && prod ? `<div class="acciones" style="margin-bottom:1.1rem">${b('como', prod, svg(I.ojo) + `Ver como ${W(prod).n.split(' ')[0]}, productor`)}</div>` : ''}
+  ${entregadoP(p) && r.aprueba ? `<div class="entp"><span>Entregado ${fechaEnt(p) === iso() ? 'hoy' : `el ${fecha(fechaEnt(p))}`}. Está en Entregados.</span>${b('dlg', `devolverp|${p.id}`, 'Devolver a la lista')}</div>` : ''}
   ${seg('tabs', tabs, t, 'tab', 'Secciones del proyecto')}<div class="hoja">${{ Avance: tAvance, Pagos: tPagos, Documentos: tDocumentos, Audios: tAudios }[t](p)}</div>`;
 }
 function tAvance(p) {
@@ -402,9 +405,9 @@ function cambio(fn, arriba) {
 const A = {
   ir: x => { Object.assign(U, { vista: x, sel: 0, per: 0 }); menu(false); pintar(true); },
   modo: x => { document.documentElement.dataset.modo = x; try { localStorage.setItem('modo', x); } catch {} pintar(); },
-  est: x => { U.est = U.est === x ? '' : x; pintar(); }, pago: x => { U.pago = U.pago === x ? '' : x; pintar(); }, asume: x => { U.asume = x; pintar(); }, lista: x => { U.lista = x; pintar(); },
+  est: x => { if (x === 'ok' && !R().propias) x = 'entregados'; U.est = U.est === x ? '' : x; pintar(); }, plista: x => { U.est = x; pintar(); }, pago: x => { U.pago = U.pago === x ? '' : x; pintar(); }, asume: x => { U.asume = x; pintar(); }, lista: x => { U.lista = x; pintar(); },
   clave: () => { U.plegada = !U.plegada; try { localStorage.setItem('clave', U.plegada ? 'no' : ''); } catch {} pintar(); },
-  limpiar: () => { Object.assign(U, { q: '', est: '', pago: '', asume: 'Todos' }); pintar(); },
+  limpiar: () => { Object.assign(U, { q: '', est: EST[U.est] ? '' : U.est, pago: '', asume: 'Todos' }); pintar(); },
   desplegar: x => { U.abre[x] = !U.abre[x]; pintar(); },
   abrir: x => { const [p, c] = x.split('|').map(Number); const nueva = U.sel !== p, otra = U.vista !== 'proyectos'; Object.assign(U, {  vista: 'proyectos', sel: p, tab: 'Avance' }); if (c || nueva) U.can = c || 0; pintar(otra); if (nueva && innerWidth < 960) scrollTo(0, 0); if (nueva && $('.det')) $('.det').scrollTop = 0; },
   atras: () => { if (history.state?.n) history.back(); else A.ir('inicio'); }, menu: () => menu(false), avisos: () => verAvisos(),
