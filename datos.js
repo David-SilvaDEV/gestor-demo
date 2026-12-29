@@ -88,7 +88,7 @@ function semillaFin() {
     trab: [{ id: 1, w: 3, n: 'Afinar los instrumentos del estudio', v: 120000, p: 60000, hs: [{ v: 60000, f: iso(-9), m: 'Transferencia', o: 'Compañía' }] }],
     // dir: favor (le deben al estudio) | contra (el estudio debe). caja = 1 si fue plata prestada que pasó por la caja.
     deudas: [
-      { id: 1, dir: 'favor', q: 'Mateo Quiroga', g: 9, n: 'Préstamo para transporte', v: 60000, f: iso(-25), ven: iso(8), caja: 1, m: 'Efectivo', pag: [{ v: 20000, f: iso(-4), m: 'Efectivo' }] },
+      { id: 1, dir: 'favor', q: 'Mateo Quiroga', g: 9, n: 'Préstamo para transporte', v: 60000, f: iso(-25), ven: iso(8), caja: 1, m: 'Efectivo', pag: [{ v: 20000, f: iso(-4), m: 'Efectivo', r: 'DEI-2026-0019' }] },
       { id: 2, dir: 'contra', q: 'Tienda de audio', g: 0, n: 'Audífonos a cuotas', v: 300000, f: iso(-40), ven: iso(4), caja: 0, m: '', pag: [{ v: 150000, f: iso(-26), m: 'Transferencia', o: 'Compañía', dev: 0 }] },
     ],
   };

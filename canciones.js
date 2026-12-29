@@ -75,7 +75,7 @@ function leePago(p, d) {
   if (p.precio && t > saldo(p)) throw `${p.n} debe ${plata(saldo(p))} en total, no puede recibir más.`;
   return l;
 }
-const cMedio = () => ops('m', 'Medio', ['Nequi', 'Transferencia', 'Efectivo'], 'Nequi') + `<div id="z-com">${campo('u', 'Enlace del comprobante (opcional)', 'inputmode="url" placeholder="https://"')}</div>`;
+const cMedio = () => ops('m', 'Medio', ['Nequi', 'Transferencia', 'Efectivo'], 'Nequi') + `<div id="z-com">${campo('u', 'Soporte del cliente, enlace (opcional)', 'inputmode="url" placeholder="https://"')}</div>`;
 const leeMedio = d => [d.get('m'), d.get('m') === 'Efectivo' ? '' : url(d.get('u'))];
 
 /* En la pestaña Pagos de un proyecto */
@@ -112,18 +112,18 @@ Object.assign(DLG, {
     go(d) { const p = P(id), l = leeServ('u'), n = d.get('n').trim(), v = cl ? numero(d.get('v')) : 0; if (!n) throw 'Escribe el nombre.'; if (!l.length) throw 'Elige al menos un servicio.'; if (cl && p.precio && !v) throw 'Escribe el precio de esta canción.'; const c = hacerCancion(p, n, l, v); p.can.push(c); if (cl) moverPrecio(p, v, 'Canción nueva'); U.can = c.id; return 'Canción agregada'; } }; },
   abono: (id, ci) => { const p = P(id), c = ci && Cn(p, ci), m = multi(p); return { t: `Abono a ${c ? c.n : p.n}`, s: !p.precio ? 'El precio está por definir. Puedes anotar el abono igual.' : m && !c ? `${artista(p)} debe ${plata(saldo(p))} de este ${nomTipo(p)}. Reparte el pago entre las canciones que quieras.` : `${artista(p)} debe ${plata(c ? restC(p, c) ?? saldo(p) : saldo(p))}${c ? ' de esta canción' : ' de este proyecto'}. Puede ser cualquier valor.`, ok: 'Guardar abono',
     h: filasPago(p, ci) + (!m && p.precio ? `<div class="acciones" style="margin-top:.6rem">${b('ponerv', `${p.id}|${Math.min(saldo(p), Math.round(cobro(p) / 2))}`, 'La mitad')}</div>` : '') + '<p class="nota" id="n-tot"></p>' + cMedio(),
-    sync(f) { const t = totalPago(p); $('#n-tot').textContent = m && !c && t ? `En total: ${plata(t)}, con un solo recibo.` : ''; $('#z-com').hidden = f.elements.m.value === 'Efectivo'; },
-    go(d) { const p = P(id), l = leePago(p, d), [m, u] = leeMedio(d), r = codigo(); l.forEach(([c, v]) => abonar(p, v, m, u, r, c)); return `Abono guardado, recibo ${r}`; } }; },
+    sync(f) { const t = totalPago(p); $('#n-tot').textContent = m && !c && t ? `En total: ${plata(t)}, con un solo comprobante.` : ''; $('#z-com').hidden = f.elements.m.value === 'Efectivo'; },
+    go(d) { const p = P(id), l = leePago(p, d), [m, u] = leeMedio(d), r = codigo(); l.forEach(([c, v]) => abonar(p, v, m, u, r, c)); return `Abono guardado, código ${r}`; } }; },
   // Pago desde la ficha del cliente: se marca a qué proyecto va, o a varios, y dentro de un EP a cuáles canciones.
   abonocli: (g, pid) => { const l = porAbonar(g), uno = l.length === 1; return { t: `Pago de ${nom(G(g))}`, s: uno ? 'Solo tiene este proyecto por pagar.' : '¿A qué proyecto va? Puedes marcar varios y repartir el pago.', ok: 'Guardar pago',
     h: l.map(p => `<div class="regalo"><label class="w"><input type="checkbox" name="p" id="f-p${p.id}" value="${p.id}" ${uno || p.id === +pid ? 'checked' : ''}><span>${esc(p.n)}<i>${multi(p) ? `${mayus(nomTipo(p)).replace('Ep', 'EP')} de ${p.can.length} canciones. ` : ''}${p.precio ? `Debe ${plata(saldo(p))}` : 'Precio por definir'}${tarda(p) ? ', atrasado' : ''}</i></span></label><div id="z-v${p.id}" hidden>${filasPago(p)}</div></div>`).join('') + '<p class="nota" id="n-tot"></p>' + cMedio(),
-    sync(f) { const si = l.filter(p => $('#f-p' + p.id).checked), t = suma(si, totalPago); l.forEach(p => { $('#z-v' + p.id).hidden = !si.includes(p); }); $('#n-tot').textContent = t && (si.length > 1 || si.some(multi)) ? `En total: ${plata(t)}, con un solo recibo.` : ''; $('#z-com').hidden = f.elements.m.value === 'Efectivo'; },
+    sync(f) { const si = l.filter(p => $('#f-p' + p.id).checked), t = suma(si, totalPago); l.forEach(p => { $('#z-v' + p.id).hidden = !si.includes(p); }); $('#n-tot').textContent = t && (si.length > 1 || si.some(multi)) ? `En total: ${plata(t)}, con un solo comprobante.` : ''; $('#z-com').hidden = f.elements.m.value === 'Efectivo'; },
     go(d) {
       const si = d.getAll('p').map(P); if (!si.length) throw 'Marca a qué proyecto va el pago.';
       const l = si.flatMap(p => leePago(p, d).map(([c, v]) => [p, c, v])), [m, u] = leeMedio(d), r = codigo(); l.forEach(([p, c, v]) => abonar(p, v, m, u, r, c));
-      return `Pago a ${juntar(si.map(p => p.n))} guardado, recibo ${r}`;
+      return `Pago a ${juntar(si.map(p => p.n))} guardado, código ${r}`;
     } }; },
-  abonode: (id, a) => { const p = P(id), z = p.abonos.find(o => o.id === +a); return { t: '¿Para cuál canción es?', s: `Abono de ${plata(z.v)}, recibo ${z.r}.`, ok: 'Guardar', h: elige('c', 'Canción', [[0, `Al ${nomTipo(p)} en general`], ...p.can.map(c => [c.id, c.n])], z.c || 0),
+  abonode: (id, a) => { const p = P(id), z = p.abonos.find(o => o.id === +a); return { t: '¿Para cuál canción es?', s: `Abono de ${plata(z.v)}, código ${z.r}.`, ok: 'Guardar', h: elige('c', 'Canción', [[0, `Al ${nomTipo(p)} en general`], ...p.can.map(c => [c.id, c.n])], z.c || 0),
     go(d) { const p = P(id), z = p.abonos.find(o => o.id === +a), ci = +d.get('c'), c = ci && Cn(p, ci); if (ci === (z.c || 0)) return ''; if (c && c.v) { const q = c.v - regaloC(p, c) - abonadoC(p, c); if (z.v > q) throw `A ${c.n} solo le faltan ${plata(Math.max(0, q))}.`; } z.c = ci; return c ? `El abono quedó en ${c.n}` : `El abono quedó en el ${nomTipo(p)} en general`; } }; },
 });
 Object.assign(A, {

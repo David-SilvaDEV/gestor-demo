@@ -87,7 +87,7 @@ function filaDel(p) {
 function tDocumentos(p) {
   const rec = p.abonos.filter(a => !a.x), cons = p.can.flatMap(c => c.cons.map((k, i) => [c, k, i]));
   return `<section><div class="sub"><h2>Documentos</h2>${b('dlg', `doc|${p.id}`, 'Agregar documento')}<p>Contratos y facturas. Solo los ven el dueño y el administrativo.</p></div>${p.docs.some(d => d[0] === 'Contrato') ? '' : '<p class="ojo" style="margin-bottom:.7rem">Falta el contrato de este proyecto.</p>'}${p.docs.length ? `<ul class="lista">${p.docs.map((d, i) => `<li><b>${esc(d[1])}</b><span class="der">${esc(d[0])}</span><span class="suave ancho">${mayus(fecha(d[3]))}</span>${enlacesDe('doc', p, 0, i)}</li>`).join('')}</ul>` : ''}</section>
-  ${rec.length ? `<section><div class="sub"><h2>Recibos de pago</h2></div><ul class="lista">${rec.map(a => `<li><b>${plata(a.v)}</b><span class="der suave">${fecha(a.f)}</span><span class="enls ancho">${b('recibo', `p|${p.id}|${a.id}`, `Recibo ${a.r}`, 'enl')}</span></li>`).join('')}</ul></section>` : ''}
+  ${rec.length ? `<section><div class="sub"><h2>Comprobantes de pago</h2></div><ul class="lista">${rec.map(a => `<li><b>${plata(a.v)}</b><span class="der suave">${fecha(a.f)}</span><span class="enls ancho"><span class="suave">${a.r}</span>${generar(`p|${p.id}|${a.id}`)}</span></li>`).join('')}</ul></section>` : ''}
   ${cons.length ? `<section><div class="sub"><h2>Constancias de entrega</h2></div><ul class="lista">${cons.map(([c, k, i]) => filaCons(p, c, k, i, 1)).join('')}</ul></section>` : ''}`;
 }
 const fasesAud = c => mias(c).filter(f => !['mez', 'ent'].includes(f.k));

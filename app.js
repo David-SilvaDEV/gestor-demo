@@ -75,7 +75,9 @@ function aServicios(s) {
 }
 const completar = s => { s.agenda = s.agenda || []; s.nopro = s.nopro || []; s.gente.forEach(g => { g.cal = g.cal || []; }); s.pro.forEach(p => { p.regalos = p.regalos || []; p.can.forEach(c => { const e = c.f.find(f => f.k === 'ent')?.st === 'ok'; c.aud = c.aud || []; c.cons = c.cons || []; c.ent.forEach(x => { x[2] = x[2] || ''; x[3] = x[3] ?? (e && x[1] ? 1 : 0); }); }); p.can.forEach(c => c.f.forEach(f => { f.lug = f.lug ?? FASES[f.k]?.[2] ?? ''; f.con = f.con || ''; }));
   p.pagos.forEach(x => { x.hs = x.hs || (x.p ? [{ v: x.p, f: x.f || p.abonos[0]?.f || iso(-20), m: 'Transferencia', o: 'Compañía' }] : []); }); });
-  s.serv = s.serv || SERVICIOS(); s.fasesx = s.fasesx || {}; s.fin = s.fin || semillaFin(); s.equipox = s.equipox || []; EQUIPO.splice(0, EQUIPO.length, ...EQUIPO0, ...s.equipox); Object.assign(FASES, s.fasesx); aServicios(s); return s; };
+  s.serv = s.serv || SERVICIOS(); s.fasesx = s.fasesx || {}; s.fin = s.fin || semillaFin(); s.equipox = s.equipox || []; EQUIPO.splice(0, EQUIPO.length, ...EQUIPO0, ...s.equipox); Object.assign(FASES, s.fasesx); aServicios(s);
+  // Todo pago recibido lleva código, también los de deudas sueltas anotados antes de que lo tuvieran.
+  s.fin.deudas.filter(d => d.dir === 'favor').forEach(d => d.pag.forEach(a => { a.r = a.r || codigo(s); })); return s; };
 
 /* Reglas */
 const yo = () => EQUIPO.find(w => w.id === U.yo), R = () => ROLES[yo().rol];
@@ -316,7 +318,7 @@ function tPagos(p) {
   <div class="acciones">${!p.precio || saldo(p) ? b('dlg', `abono|${p.id}`, 'Anotar abono', 'btn lleno') : ''}${r.precio ? b('dlg', `precio|${p.id}`, 'Cambiar precio', 'btn hueco') : ''}</div>${r.precio ? '' : '<p class="nota">Solo el dueño puede cambiar el precio o dar rebajas.</p>'}</section>
   ${grupo(p) ? tPorCancion(p) : ''}
   <section><div class="sub"><h2>Cortesía</h2>${r.precio ? b('dlg', `regalo|${p.id}`, p.regalos.length ? 'Cambiar' : 'Regalar una parte') : ''}<p>Lo que asume el estudio. El cliente paga el resto.</p></div>${p.regalos.length ? `<ul class="lista">${p.regalos.map(([k, v]) => `<li><b>${FASES[k][0]}</b><span class="der">${plata(v)}</span></li>`).join('')}</ul>` : nada('El cliente paga todo el proyecto.')}</section>
-  <section><div class="sub"><h2>Abonos</h2><p>El anticipo no se devuelve. Un abono se anula, nunca se borra.</p></div>${vivos.length ? `<ul class="lista">${vivos.map(a => `<li class="${a.x ? 'nul' : ''}"><b>${plata(a.v)}</b><span class="der">${fecha(a.f)}</span><span class="suave">${multi(p) ? esc(a.c ? Cn(p, a.c).n : `Al ${nomTipo(p)} en general`) + '. ' : ''}${esc(a.m)}, ${a.x ? 'anulado' : a.u ? 'con comprobante' : a.m === 'Efectivo' ? 'en mano' : 'sin comprobante'}</span><span class="enls ancho">${b('recibo', `p|${p.id}|${a.id}`, `Recibo ${a.r}`, 'enl')}${a.u ? enlace(a.u) : a.x || a.m === 'Efectivo' ? '' : b('dlg', `comprobante|${p.id}|${a.id}`, 'Agregar comprobante', 'enl')}${!a.x && r.precio && multi(p) ? b('dlg', `abonode|${p.id}|${a.id}`, 'Cambiar canción', 'enl') : ''}${!a.x && r.precio ? b('anular', `${p.id}|${a.id}`, 'Anular', 'enl') : ''}</span></li>`).join('')}</ul>` : nada('Todavía no hay abonos.')}</section>`
+  <section><div class="sub"><h2>Abonos</h2><p>El anticipo no se devuelve. Un abono se anula, nunca se borra.</p></div>${vivos.length ? `<ul class="lista">${vivos.map(a => `<li class="${a.x ? 'nul' : ''}"><b>${plata(a.v)}</b><span class="der">${fecha(a.f)}</span><span class="suave">${multi(p) ? esc(a.c ? Cn(p, a.c).n : `Al ${nomTipo(p)} en general`) + '. ' : ''}${a.r}. ${esc(a.m)}, ${a.x ? 'anulado' : a.u ? 'con soporte del cliente' : a.m === 'Efectivo' ? 'en mano' : 'sin soporte del cliente'}</span><span class="enls ancho">${a.x ? '' : generar(`p|${p.id}|${a.id}`)}${a.u ? enlace(a.u) : a.x || a.m === 'Efectivo' ? '' : b('dlg', `comprobante|${p.id}|${a.id}`, 'Agregar soporte', 'enl')}${!a.x && r.precio && multi(p) ? b('dlg', `abonode|${p.id}|${a.id}`, 'Cambiar canción', 'enl') : ''}${!a.x && r.precio ? b('anular', `${p.id}|${a.id}`, 'Anular', 'enl') : ''}</span></li>`).join('')}</ul>` : nada('Todavía no hay abonos.')}</section>`
   : `<section><div class="cifras"><div><span>Invertido hasta hoy</span><b>${plata(gastado(p))}</b></div><div><span>Falta pagar al equipo</span><b>${plata(suma(p.pagos, x => x.v - x.p))}</b></div></div>${nada(`No se cobra: lo asume ${{ Disquera: 'la disquera', Propio: 'el dueño, como ' + PROPIO, Cortesía: 'el estudio, como cortesía' }[p.asume]}.`)}</section>`}
   ${grupo(p) ? '' : tServicios(p)}
   <section><div class="sub"><h2>Pago al equipo</h2>${r.precio ? b('dlg', `equipo|${p.id}`, 'Agregar') : ''}</div>${p.pagos.length ? `<ul class="lista">${p.pagos.map((x, i) => `<li><b>${W(x.w).n}</b><span class="der">${plata(x.v)} fijo</span><span class="suave">${x.p >= x.v ? 'Pagado completo' : `Pagado ${plata(x.p)}, falta ${plata(x.v - x.p)}`}</span>${x.p < x.v && r.precio ? b('dlg', `pagar|${p.id}|${i}`, `Pagar ${plata(cuota(x))}`, 'enl') : '<span></span>'}${x.hs.map(h => `<span class="suave">${fecha(h.f)}</span><span class="der suave">${plata(h.v)}</span>`).join('')}</li>`).join('')}</ul>` : nada('Nadie tiene un pago asignado en este proyecto.')}</section>
@@ -407,7 +409,7 @@ const DLG = {
 // Lo que pasa en un proyecto queda en el historial de su cliente.
 const anota = (p, m, t) => G(p.cli)?.h.unshift([iso(), m, t, 'Automático']);
 const Fa = (id, ci, k) => Cn(P(id), ci).f.find(f => f.k === k);
-const codigo = () => `DEI-${new Date().getFullYear()}-${String(++S.rec).padStart(4, '0')}`;
+const codigo = (s = S) => `DEI-${new Date().getFullYear()}-${String(++s.rec).padStart(4, '0')}`;
 // Un pago repartido entre varios proyectos es un abono en cada uno, todos con el mismo código de recibo.
 const partesDe = r => S.pro.flatMap(p => p.abonos.filter(a => a.r === r).map(a => [p, a]));
 const abonar = (p, v, m, u = '', r = codigo(), c = 0) => { const a = { id: ++S.n, v, f: iso(), m, u, r, c }; p.abonos.push(a); if (p.precio) Object.assign(a, { tot: cobro(p), falta: saldo(p) }); anota(p, 'Pago', `Abonó ${plata(v)} a ${aQue(p, a)}.`); return a; };
@@ -475,10 +477,17 @@ document.addEventListener('submit', ev => {
   if (ev.target.closest('#acceso')) { entrar(); pintar(true); return; }
   const f = ev.target, vac = [...f.elements].find(e => e.required && !e.value.trim() && e.offsetParent);
   if (vac) { $('.mal').textContent = 'Falta completar este campo.'; vac.focus(); return; }
-  try { cambio(() => D.d.go(new FormData(f))); D = null; $('#dlg').close(); } catch (e) { if (typeof e !== 'string') { console.error(e); e = 'Algo falló. Intenta de nuevo.'; } $('.mal').textContent = e; }
+  const rec = S.rec;
+  try { cambio(() => D.d.go(new FormData(f))); D = null; $('#dlg').close(); if (S.rec > rec) pagoGuardado(); } catch (e) { if (typeof e !== 'string') { console.error(e); e = 'Algo falló. Intenta de nuevo.'; } $('.mal').textContent = e; }
 });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('#dlg').open) { menu(false); if (U.vista === 'clientes' && U.per) A.verper(U.per); } });
 $('#dlg').addEventListener('close', () => { if (!$('#dlg').open) D = null; });
+// Un comprobante por pago: el código se da al guardarlo, y el botón abre siempre el mismo.
+const generar = (ref, c = 'btn ch hueco') => b('recibo', ref, 'Generar comprobante', c);
+function pagoGuardado() {
+  const m = movs().find(m => m.r === `DEI-${new Date().getFullYear()}-${String(S.rec).padStart(4, '0')}`); if (!m) return;
+  ventana('Pago guardado', `<p class="suave">${esc(m.n)} pagó ${plata(datosRecibo(m.rec).v)}. Código ${m.r}.</p><div class="acciones col">${generar(m.rec, 'btn lleno')}${b('cerrarDlg', '', 'Ahora no', 'btn hueco')}</div>`);
+}
 const entrar = () => { Object.assign(U, { vista: 'inicio', sel: 0, per: 0 }); anotarPaso(true); $('#acceso').hidden = true; $('#app').hidden = false; };
 
 /* Arranque */
