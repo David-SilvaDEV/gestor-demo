@@ -343,7 +343,7 @@ const DLG = {
       anota(p, 'Proyecto', `Se creó ${n}.`); if (ab) abonar(p, ab, 'Sin especificar');
       Object.assign(U, { vista: 'proyectos', sel: p.id,  tab: 'Avance', can: p.can[0].id, est: '', pago: '', asume: 'Todos', q: '' }); return ['Proyecto creado', 1];
     } }),
-  abono: id => { const p = P(id); return { t: 'Anotar abono', s: p.precio ? `Debe ${plata(saldo(p))}. Puede ser cualquier valor.` : 'El precio está por definir. Puedes anotar el abono igual.', ok: 'Guardar abono',
+  abono: id => { const p = P(id); return { t: `Abono a ${p.n}`, s: p.precio ? `${artista(p)} debe ${plata(saldo(p))} de este proyecto. Puede ser cualquier valor.` : 'El precio está por definir. Puedes anotar el abono igual.', ok: 'Guardar abono',
     h: campo('v', 'Valor', 'inputmode="numeric" data-plata required') + (p.precio ? `<div class="acciones" style="margin-top:.6rem">${b('poner', Math.min(saldo(p), Math.round(cobro(p) / 2)), 'La mitad')}${b('poner', saldo(p), 'Todo lo que debe')}</div>` : '') + ops('m', 'Medio', ['Nequi', 'Transferencia', 'Efectivo'], 'Nequi') + `<div id="z-com">${campo('u', 'Enlace del comprobante (opcional)', 'inputmode="url" placeholder="https://"')}</div>`,
     sync(f) { $('#z-com').hidden = f.elements.m.value === 'Efectivo'; },
     go(d) { const v = numero(d.get('v')); if (!v) throw 'Escribe el valor.'; if (p.precio && v > saldo(p)) throw `Es más de lo que debe (${plata(saldo(p))}).`; const a = abonar(p, v, d.get('m'), d.get('m') === 'Efectivo' ? '' : url(d.get('u'))); return `Abono guardado, recibo ${a.r}`; } }; },
@@ -382,7 +382,9 @@ const DLG = {
 const anota = (p, m, t) => G(p.cli)?.h.unshift([iso(), m, t, 'Automático']);
 const Fa = (id, ci, k) => Cn(P(id), ci).f.find(f => f.k === k);
 const codigo = () => `DEI-${new Date().getFullYear()}-${String(++S.rec).padStart(4, '0')}`;
-const abonar = (p, v, m, u = '') => { const a = { id: ++S.n, v, f: iso(), m, u, r: codigo() }; p.abonos.push(a); if (p.precio) Object.assign(a, { tot: cobro(p), falta: saldo(p) }); anota(p, 'Pago', `Abonó ${plata(v)} a ${p.n}.`); return a; };
+// Un pago repartido entre varios proyectos es un abono en cada uno, todos con el mismo código de recibo.
+const partesDe = r => S.pro.flatMap(p => p.abonos.filter(a => a.r === r).map(a => [p, a]));
+const abonar = (p, v, m, u = '', r = codigo()) => { const a = { id: ++S.n, v, f: iso(), m, u, r }; p.abonos.push(a); if (p.precio) Object.assign(a, { tot: cobro(p), falta: saldo(p) }); anota(p, 'Pago', `Abonó ${plata(v)} a ${p.n}.`); return a; };
 
 const equis = `<button type="button" class="icono equis" data-a="cerrarDlg" data-x="" aria-label="Cerrar">${svg('<path d="m6 6 12 12M18 6 6 18"/>')}</button>`;
 let D = null;
@@ -423,7 +425,7 @@ const A = {
   fst: x => { const [p, c, k, st] = x.split('|'); cambio(() => { const f = Fa(p, c, k); f.st = st; if (st === 'proc') f.esp = ''; else f.nota = ''; return { proc: 'Fase en proceso', aprobar: 'Enviada al dueño para aprobar' }[st]; }); },
   fok: x => { const [p, c, k] = x.split('|'); cambio(() => { const f = Fa(p, c, k), mz = Cn(P(p), c).mez; if (k === 'mez' && mz.length && !mz.some(m => m[2])) mz[mz.length - 1][2] = true; f.st = 'ok'; f.f = iso(); f.nota = f.esp = ''; const s = actual(Cn(P(p), c)); return `${FASES[k][0]} aprobada. ${s.st === 'pend' ? 'Sigue' : 'Falta'} ${min(s.k)}`; }); },
   freab: x => { const [p, c, k] = x.split('|'); cambio(() => { const q = Cn(P(p), c), y = Fa(p, c, k); y.st = k === 'ent' ? 'pend' : 'proc'; q.ent.forEach(z => { z[3] = 0; if (k !== 'ent') z[1] = false; }); q.f.forEach(z => { if (antes(q, z).includes(y)) z.st = 'pend'; }); return k === 'ent' ? 'Lista para volver a entregar' : 'Fase reabierta'; }); },
-  anular: x => { const [p, a] = x.split('|').map(Number); cambio(() => { const z = P(p).abonos.find(z => z.id === a); z.x = 1; anota(P(p), 'Pago', `Se anuló el abono de ${plata(z.v)} a ${P(p).n}.`); return 'Abono anulado'; }); },
+  anular: x => { const [p, a] = x.split('|').map(Number); cambio(() => { const l = partesDe(P(p).abonos.find(z => z.id === a).r); l.forEach(([q, z]) => { z.x = 1; anota(q, 'Pago', `Se anuló el abono de ${plata(z.v)} a ${q.n}.`); }); return l.length > 1 ? `Se anuló el pago completo: ${juntar(l.map(([q]) => q.n))}` : 'Abono anulado'; }); },
   mezok: x => { const [p, c, i] = x.split('|').map(Number); cambio(() => { Cn(P(p), c).mez.forEach((m, j) => m[2] = j === i); return `Mezcla ${i + 1} aprobada`; }); },
   ent: x => { const [p, c, i] = x.split('|').map(Number); cambio(() => { const e = Cn(P(p), c).ent[i]; e[1] = !e[1]; return ''; }); },
   pasar: x => { const [g, k] = x.split('|'); cambio(() => { const z = enLista(G(g), k); z.h.unshift([iso(), 'Ficha', `Pasó a ${k === 'cli' ? 'clientes' : 'prospectos'}.`, 'Automático']); return `${nom(z)} ya está en ${k === 'cli' ? 'clientes' : 'prospectos'}`; }); },

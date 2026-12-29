@@ -68,7 +68,7 @@ function tablaClientes(s) {
 const rapida = g => { const l = suyos(g), d = debe(g); return `<aside class="rapida" aria-label="Vista rápida"><header>${foto(g)}<button class="icono" data-a="verper" data-x="${g.id}" aria-label="Cerrar vista rápida">${svg('<path d="m6 6 12 12M18 6 6 18"/>')}</button></header>
   <div class="nombre">${esc(nom(g))}</div><p class="suave">${esc(g.a ? g.n : g.d)}</p>
   <dl><div><dt>Estado</dt><dd>${estG(g)}</dd></div><div><dt>Proyectos</dt><dd>${cuenta(abiertos(l), 'activo', 'activos')}, ${l.length + g.ant.length} en total</dd></div><div><dt>Debe</dt><dd>${d ? plata(d) : 'Nada'}</dd></div><div><dt>Evaluación</dt><dd>${g.ev || 'Sin evaluar'}</dd></div><div><dt>Último contacto</dt><dd>${ultimo(g)}</dd></div><div><dt>Teléfono</dt><dd>${esc(g.tel) || falta('Falta')}</dd></div></dl>
-  ${b('ficha', g.id, 'Abrir ficha', 'btn lleno')}</aside>`; };
+  <div class="acciones">${b('ficha', g.id, 'Abrir ficha', 'btn lleno')}${porAbonar(g.id).length ? b('dlg', `abonocli|${g.id}`, 'Anotar pago', 'btn hueco') : ''}</div></aside>`; };
 function tablaOtros(k) {
   const todos = S.gente.filter(g => g[k]), l = todos.filter(coincide);
   return `<p class="suave explica">${k === 'col' ? 'Artistas y productores externos que participan en un proyecto. Al pasarlos a otra lista, siguen apareciendo aquí.' : 'Personas interesadas que todavía no son clientes.'}</p>
@@ -93,7 +93,7 @@ function ficha() {
     Contactos: () => `<section><div class="sub"><h2>Personas relacionadas</h2>${b('dlg', `contacto|${g.id}`, 'Agregar contacto')}</div>${g.k.length ? `<ul class="lista">${g.k.map(k => `<li><b>${esc(k[0])}</b><span class="der">${esc(k[1])}</span><span class="suave">${esc(k[2]) || 'Sin teléfono'}</span></li>`).join('')}</ul>` : nada('Agrega aquí a su mánager, abogado o quien lo represente.')}</section>`,
   };
   return cabeza() + `<div class="ficha"><div class="portada">${fotoE(g)}<div class="txt"><h1>${esc(nom(g))}</h1><div class="datos">${estG(g)}<span class="suave">${esc(g.a ? `${g.n}, ${g.d.toLowerCase()}` : g.d)}</span></div></div>
-    <div class="acciones">${b('dlg', `anotar|${g.id}`, 'Anotar comunicación', 'btn lleno')}${b('dlg', `editar|${g.id}`, 'Editar', 'btn hueco')}${r.agenda ? b('dlg', `reunion|${g.id}`, 'Agendar reunión', 'btn hueco') : ''}${pasos(g)}</div></div>
+    <div class="acciones">${b('dlg', `anotar|${g.id}`, 'Anotar comunicación', 'btn lleno')}${r.dinero && porAbonar(g.id).length ? b('dlg', `abonocli|${g.id}`, 'Anotar pago', 'btn hueco') : ''}${b('dlg', `editar|${g.id}`, 'Editar', 'btn hueco')}${r.agenda ? b('dlg', `reunion|${g.id}`, 'Agendar reunión', 'btn hueco') : ''}${pasos(g)}</div></div>
     ${seg('tabs', TABS, t, 'ptab', 'Secciones de la ficha')}<div class="hoja">${T[t]()}</div></div>`;
 }
 
