@@ -30,7 +30,7 @@ function hacerCancion(p, n, ids, v) {
   c.f.forEach(f => comoOtra(p, c, f)); return Object.assign(c, { sv, v });
 }
 // Una fase nueva la hace quien ya la tiene en otra canción del mismo proyecto.
-function comoOtra(p, c, f) { const y = p.can.filter(z => z !== c).flatMap(z => z.f).find(z => z.k === f.k); if (y) Object.assign(f, { enc: [...y.enc], lug: y.lug, con: c.f.some(z => z.k === y.con) ? y.con : '' }); }
+function comoOtra(p, c, f) { const y = p.can.filter(z => z !== c).flatMap(z => z.f).find(z => z.k === f.k); if (y) Object.assign(f, { enc: y.enc.some(w => !W(w).x) ? y.enc.filter(w => !W(w).x) : [1], lug: y.lug, con: c.f.some(z => z.k === y.con) ? y.con : '' }); }
 // Un servicio no se quita si alguna de sus fases ya empezó, tiene sesión o se regaló.
 function porQueNo(p, c, s) {
   const fs = c.f.filter(f => s.k.includes(f.k));

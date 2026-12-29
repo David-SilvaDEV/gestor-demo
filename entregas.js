@@ -9,7 +9,7 @@ const NOTAS = [['Do', 'C'], ['Do#', 'C#'], ['Re', 'D'], ['Mi♭', 'Eb'], ['Mi', 
 /* Reglas */
 const faseEnt = c => c.f.find(f => f.k === 'ent');
 const porEntregar = c => { const f = faseEnt(c); return !!f && turno(c, f); };
-const cancionesPorEntregar = l => R().propias ? [] : l.flatMap(p => cans(p).filter(porEntregar).map(c => [p, c]));
+const cancionesPorEntregar = l => R().propias ? [] : l.flatMap(p => (R().artistas && !llevo(p) ? [] : cans(p)).filter(porEntregar).map(c => [p, c]));
 const listos = c => c.ent.filter(x => x[1] && !x[3]), entregados = c => c.ent.filter(x => x[3]);
 // Lo que impide entregar sin permiso del dueño: un saldo, o un precio que no se ha definido.
 // Si la canción tiene su propio precio dentro de un EP o álbum, cuenta lo de esa canción y no lo de todo el proyecto.
@@ -22,7 +22,7 @@ const entregadoP = p => p.can.length > 0 && p.can.every(c => faseEnt(c)?.st === 
 const fechaEnt = p => p.can.map(c => faseEnt(c)?.f || c.cons[0]?.f || '').sort().pop() || p.due || iso();
 const cobrable = p => cobra(p) && p.precio > 0;
 const puedeMez = c => R().aprueba || (R().trabaja && c.f.some(f => f.k === 'mez' && f.enc.includes(U.yo)));
-const veMez = c => mias(c).some(f => f.k === 'mez');
+const veMez = c => mis(c).some(f => f.k === 'mez');
 const tonal = c => [c.ton, c.bpm && `${c.bpm} BPM`].filter(Boolean).join(', ');
 
 /* Un archivo cualquiera, para editarlo siempre con la misma ventana. ref = clase|proyecto|canción|posición */
@@ -61,9 +61,9 @@ function entrega(p, c, f) {
     : L.length ? `<div class="acciones">${b('dlg', `entregar|${p.id}|${c.id}`, pend ? 'Entregar con saldo pendiente' : `Entregar ${cuenta(L.length, 'archivo', 'archivos')}`, 'btn lleno')}</div>` : '<p class="suave">Marca los archivos que ya están listos para poder entregarlos.</p>';
   return `<div class="fase c-${e} ${act ? 'ya' : ''} entg" id="ent-${c.id}">${ico(f.st)}<button data-a="entrega" data-x="${c.id}|${ab ? '' : 1}" aria-expanded="${ab}"><b>Entrega</b><span>${est1}</span><i>${res}</i>${svg(I.der)}</button></div>
   ${ab ? `<div class="entre">${veMez(c) ? tMezclas(p, c) : ''}
-  <section><div class="sub"><h3>Archivos por entregar</h3>${r.aprueba ? b('dlg', `sumar|${p.id}|${c.id}`, 'Agregar otro') : ''}</div><ul class="lista archs">${c.ent.map((x, i) => `<li><button class="marca1" data-a="ent" data-x="${p.id}|${c.id}|${i}" aria-pressed="${!!x[1]}" ${r.aprueba && !x[3] ? '' : 'disabled'}>${svg(x[1] ? EST.ok[1] : O)}<span>${esc(x[0])}${x[3] ? '<i>Entregado</i>' : ''}</span></button>${enlacesDe('ent', p, c, i)}</li>`).join('')}</ul></section>
+  <section><div class="sub"><h3>Archivos por entregar</h3>${r.aprueba ? b('dlg', `sumar|${p.id}|${c.id}`, 'Agregar otro') : ''}</div><ul class="lista archs">${c.ent.map((x, i) => `<li><button class="marca1" data-a="ent" data-x="${p.id}|${c.id}|${i}" aria-pressed="${!!x[1]}" ${r.aprueba && !x[3] ? '' : 'disabled'}>${svg(x[1] ? EST.ok[1] : O)}<span>${esc(x[0])}${x[3] ? '<i>Entregado</i>' : ''}</span></button>${r.artistas && !mis(c).some(z => z.k === 'ent') ? `<span class="suave">${x[1] ? x[3] ? '' : 'Listo' : 'Falta'}</span>` : enlacesDe('ent', p, c, i)}</li>`).join('')}</ul></section>
   ${pend && f.st !== 'ok' ? `<p class="ojo">${esc(pend)}.</p>` : ''}${f.st === 'ok' ? '' : haz}
-  ${r.propias || !c.cons.length ? '' : `<section><div class="sub"><h3>Constancias</h3></div><ul class="lista">${c.cons.map((k, i) => filaCons(p, c, k, i)).join('')}</ul></section>`}
+  ${lim() || !c.cons.length ? '' : `<section><div class="sub"><h3>Constancias</h3></div><ul class="lista">${c.cons.map((k, i) => filaCons(p, c, k, i)).join('')}</ul></section>`}
   ${r.aprueba && f.st === 'ok' ? b('freab', `${p.id}|${c.id}|ent`, 'Volver a entregar', 'enl') : ''}</div>` : ''}`;
 }
 const filaCons = (p, c, k, i, conNombre) => `<li><b>${conNombre ? `Entrega de ${esc(c.n)}` : `A ${esc(k.a)}`}</b><span class="der suave">${fecha(k.f)}</span><span class="suave ancho">${conNombre ? `A ${esc(k.a)}, ` : ''}${cuenta(k.l.length, 'archivo', 'archivos')}${k.m ? `, por ${esc(k.m === 'En persona' ? 'entrega en persona' : k.m)}` : ''}</span>${R().dinero && k.debe ? `<span class="ancho">${est('espera', k.debe === 'sin' ? 'Autorizada con el precio por definir' : `Autorizada con ${plata(k.debe)} de saldo`)}</span>` : ''}<span class="enls ancho">${b('dlg', `constancia|${p.id}|${c.id}|${i}`, 'Ver constancia y escribir por WhatsApp', 'enl')}</span></li>`;
@@ -85,24 +85,24 @@ function filaDel(p) {
 
 /* Documentos y audios del proyecto */
 function tDocumentos(p) {
-  const rec = p.abonos.filter(a => !a.x), cons = p.can.flatMap(c => c.cons.map((k, i) => [c, k, i]));
-  return `<section><div class="sub"><h2>Documentos</h2>${b('dlg', `doc|${p.id}`, 'Agregar documento')}<p>Contratos y facturas. Solo los ven el dueño y el administrativo.</p></div>${p.docs.some(d => d[0] === 'Contrato') ? '' : '<p class="ojo" style="margin-bottom:.7rem">Falta el contrato de este proyecto.</p>'}${p.docs.length ? `<ul class="lista">${p.docs.map((d, i) => `<li><b>${esc(d[1])}</b><span class="der">${esc(d[0])}</span><span class="suave ancho">${mayus(fecha(d[3]))}</span>${enlacesDe('doc', p, 0, i)}</li>`).join('')}</ul>` : ''}</section>
+  const r = R(), docs = p.docs.map((d, i) => [d, i]).filter(([d]) => r.dinero || d[0] !== 'Factura'), rec = r.dinero ? p.abonos.filter(a => !a.x) : [], cons = p.can.flatMap(c => c.cons.map((k, i) => [c, k, i]));
+  return `<section><div class="sub"><h2>Documentos</h2>${b('dlg', `doc|${p.id}`, 'Agregar documento')}<p>Contratos y facturas. El productor no los ve.</p></div>${p.docs.some(vale) ? '' : '<p class="ojo" style="margin-bottom:.7rem">Falta el contrato de este proyecto.</p>'}${docs.length ? `<ul class="lista">${docs.map(([d, i]) => `<li><b>${esc(d[1])}</b><span class="der">${esc(d[0])}</span><span class="suave ancho">${mayus(fecha(d[3]))}${d[5] ? `, de ${esc(W(d[5]).n)}` : ''}</span>${d[4] ? estCon(d) : ''}${enlacesDe('doc', p, 0, i)}${botonesCon(p, d, i)}</li>`).join('')}</ul>` : ''}</section>
   ${rec.length ? `<section><div class="sub"><h2>Comprobantes de pago</h2></div><ul class="lista">${rec.map(a => `<li><b>${plata(a.v)}</b><span class="der suave">${fecha(a.f)}</span><span class="enls ancho"><span class="suave">${a.r}</span>${generar(`p|${p.id}|${a.id}`)}</span></li>`).join('')}</ul></section>` : ''}
   ${cons.length ? `<section><div class="sub"><h2>Constancias de entrega</h2></div><ul class="lista">${cons.map(([c, k, i]) => filaCons(p, c, k, i, 1)).join('')}</ul></section>` : ''}`;
 }
-const fasesAud = c => mias(c).filter(f => !['mez', 'ent'].includes(f.k));
+const fasesAud = c => mis(c).filter(f => !['mez', 'ent'].includes(f.k));
 const tiposAud = c => [...fasesAud(c).map(f => [f.k, FASES[f.k][0]]), ...(veMez(c) && puedeMez(c) ? [['mez', 'Mezcla']] : [])];
 function audiosDe(p, c) {
-  const ks = fasesAud(c).map(f => f.k), fin = mias(c).some(f => ['mas', 'ent'].includes(f.k)), l = c.aud.map((x, i) => [x, i]).filter(([x]) => ks.includes(x.k)).sort((a, z) => ks.indexOf(a[0].k) - ks.indexOf(z[0].k));
+  const ks = fasesAud(c).map(f => f.k), fin = mis(c).some(f => ['mas', 'ent'].includes(f.k)), l = c.aud.map((x, i) => [x, i]).filter(([x]) => ks.includes(x.k)).sort((a, z) => ks.indexOf(a[0].k) - ks.indexOf(z[0].k));
   const g = (t, h) => h ? `<h3>${t}</h3><ul class="lista">${h}</ul>` : '';
   const h = ks.map(k => g(FASES[k][0], l.filter(([x]) => x.k === k).map(([x, i]) => `<li><b>${esc(x.n)}</b><span class="der suave">${fecha(x.f)}</span>${R().propias ? '' : `<span class="suave ancho">${esc(W(x.w).n)}</span>`}${enlacesDe('aud', p, c, i)}</li>`).join(''))).join('')
     + (veMez(c) ? g('Mezclas', c.mez.map((m, i) => filaMez(p, c, m, i)).join('')) : '')
     + (fin ? g('Finales', c.ent.map((x, i) => x[1] ? `<li><b>${esc(x[0])}</b><span class="der suave">${x[3] ? 'Entregado' : 'Listo'}</span>${enlacesDe('ent', p, c, i)}</li>` : '').join('')) : '');
   return `<div class="auds">${h || '<p class="suave">Todavía no hay audios.</p>'}${!R().docs || R().aprueba ? tiposAud(c).length ? b('dlg', `audio|${p.id}|${c.id}`, 'Agregar audio') : '' : ''}</div>`;
 }
-const nAud = c => { const ks = fasesAud(c).map(f => f.k); return c.aud.filter(x => ks.includes(x.k)).length + (veMez(c) ? c.mez.length : 0) + (mias(c).some(f => ['mas', 'ent'].includes(f.k)) ? c.ent.filter(x => x[1]).length : 0); };
+const nAud = c => { const ks = fasesAud(c).map(f => f.k); return c.aud.filter(x => ks.includes(x.k)).length + (veMez(c) ? c.mez.length : 0) + (mis(c).some(f => ['mas', 'ent'].includes(f.k)) ? c.ent.filter(x => x[1]).length : 0); };
 function tAudios(p) {
-  const l = cans(p), ab = l.length === 1 ? l[0].id : U.can;
+  const l = cans(p).filter(c => mis(c).length), ab = l.length === 1 ? l[0].id : U.can;
   return `<section><div class="sub"><h2>Audios</h2><p>${R().propias ? 'Los de tus fases.' : 'El productor solo ve los de sus fases.'}</p></div>${l.map(c => { const a = ab === c.id; return `<div class="cancion">${l.length > 1 ? `<button data-a="can" data-x="${c.id}" aria-expanded="${a}"><b>${esc(c.n)}</b><span class="suave">${cuenta(nAud(c), 'audio', 'audios')}</span></button>` : ''}${a ? audiosDe(p, c) : ''}</div>`; }).join('')}</section>
   <section><div class="sub"><h2>Referencias y letras</h2>${b('dlg', `trab|${p.id}`, 'Agregar')}<p>Las ve todo el equipo del proyecto.</p></div>${p.trab.length ? `<ul class="lista">${p.trab.map((d, i) => `<li><b>${esc(d[0])}</b><span class="der suave">${fecha(d[2])}</span>${enlacesDe('trab', p, 0, i)}</li>`).join('')}</ul>` : nada('Todavía no hay referencias.')}</section>`;
 }
@@ -110,7 +110,7 @@ function tAudios(p) {
 /* Portada cuadrada por proyecto y foto redonda por persona (foto() en clientes.js). Se reducen antes de guardarlas, porque el navegador tiene poco espacio. */
 const bolaP = (p, e) => p.por ? `<span class="bola conpor c-${e}"><img src="${esc(p.por)}" alt=""><span>${ico(e)}</span></span>` : `<span class="bola c-${e}">${ico(e)}</span>`;
 const portadaDe = p => p.por ? (R().crea ? `<button class="porta" data-a="verportada" data-x="${p.id}" aria-label="Cambiar la portada"><img src="${esc(p.por)}" alt=""></button>` : `<span class="porta"><img src="${esc(p.por)}" alt="Portada de ${esc(p.n)}"></span>`) : R().crea ? `<button class="porta vaciap" data-a="portada" data-x="${p.id}">${svg(I.mas)}Portada</button>` : '';
-const conImagen = ref => ref[0] === 'g' ? G(ref.slice(2)) : P(ref);
+const conImagen = ref => ref[0] === 'g' ? G(ref.slice(2)) : ref[0] === 'w' ? W(ref.slice(2)) : P(ref), esFoto = ref => /^[gw]/.test(ref);
 const reducir = (archivo, lado = 400) => new Promise((si, no) => {
   const i = new Image(), u = URL.createObjectURL(archivo), fin = f => x => { URL.revokeObjectURL(u); f(x); };
   i.onerror = fin(no);
@@ -169,12 +169,12 @@ Object.assign(A, {
     const e = document.createElement('input'); e.type = 'file'; e.accept = 'image/*'; e.hidden = true; document.body.append(e);
     e.oncancel = () => e.remove();
     e.onchange = async () => {
-      const a = e.files[0]; e.remove(); if (!a) return; let t; try { t = await reducir(a, ref[0] === 'g' ? 240 : 400); } catch { return avisar('No se pudo abrir esa imagen. Prueba con otra.'); }
+      const a = e.files[0]; e.remove(); if (!a) return; let t; try { t = await reducir(a, esFoto(ref) ? 240 : 400); } catch { return avisar('No se pudo abrir esa imagen. Prueba con otra.'); }
       if (!cabe(t)) return avisar('No queda espacio en este navegador para otra imagen.'); if (!conImagen(ref)) return;
-      $('#dlg').close(); cambio(() => { conImagen(ref).por = t; return ref[0] === 'g' ? 'Foto guardada' : 'Portada guardada'; });
+      $('#dlg').close(); cambio(() => { conImagen(ref).por = t; return esFoto(ref) ? 'Foto guardada' : 'Portada guardada'; });
     };
     e.click();
   },
-  verportada: ref => { const o = conImagen(ref), g = ref[0] === 'g'; ventana(g ? 'Foto' : 'Portada', `<img class="${g ? 'verfoto' : 'recibo'}" src="${esc(o.por)}" alt="${g ? 'Foto de ' + esc(nom(o)) : 'Portada de ' + esc(o.n)}"><div class="acciones">${b('quitarportada', ref, 'Quitar', 'btn hueco')}${b('portada', ref, 'Cambiar', 'btn lleno')}</div>`); },
-  quitarportada: ref => { $('#dlg').close(); cambio(() => { conImagen(ref).por = ''; return ref[0] === 'g' ? 'Foto quitada' : 'Portada quitada'; }); },
+  verportada: ref => { const o = conImagen(ref), g = esFoto(ref); ventana(g ? 'Foto' : 'Portada', `<img class="${g ? 'verfoto' : 'recibo'}" src="${esc(o.por)}" alt="${g ? 'Foto de ' + esc(nom(o)) : 'Portada de ' + esc(o.n)}"><div class="acciones">${b('quitarportada', ref, 'Quitar', 'btn hueco')}${b('portada', ref, 'Cambiar', 'btn lleno')}</div>`); },
+  quitarportada: ref => { $('#dlg').close(); cambio(() => { conImagen(ref).por = ''; return esFoto(ref) ? 'Foto quitada' : 'Portada quitada'; }); },
 });

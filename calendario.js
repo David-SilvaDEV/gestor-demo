@@ -27,14 +27,18 @@ const mayus = t => t[0].toUpperCase() + t.slice(1);
 
 /* Reglas */
 const Ev = id => S.agenda.find(e => e.id === +id);
-const veEv = e => R().propias ? e.tipo === 'sesion' && e.w.includes(U.yo) && (!e.prop || e.prop === U.yo) : true;
+// Un mánager ve además las sesiones de sus artistas. Quien no ve contactos no ve las reuniones de los demás.
+const veEv = e => {
+  const r = R(), mio = e.tipo === 'sesion' && e.w.includes(U.yo) && (!e.prop || e.prop === U.yo);
+  return mio || (r.artistas ? e.tipo === 'sesion' && !e.reu && !e.prop && !!P(e.p) && llevo(P(e.p)) : !r.propias && (!e.reu || !!r.contactos));
+};
 const sesiones = () => S.agenda.filter(e => e.tipo === 'sesion' && veEv(e)).sort((x, y) => x.f.localeCompare(y.f) || x.a - y.a);
 const pasada = e => e.f < iso() || (e.f === iso() && e.z <= ahora());
 const proximas = () => sesiones().filter(e => !e.prop && !pasada(e));
 const propuestas = () => sesiones().filter(e => e.prop && !pasada(e));
-// El productor no ve de qué cliente es la reunión, solo con quién del equipo.
-const invitados = e => (e.gs || []).map(G).filter(Boolean);
-const conQuien = e => { const l = [...(R().contactos ? invitados(e).map(nom) : []), ...e.w.filter(w => w !== U.yo).map(w => W(w).n)]; return l.length > 3 ? `${l[0]}, ${l[1]} y ${l.length - 2} más` : juntar(l); };
+// Quien no ve contactos no ve de qué cliente es la reunión, solo con quién del equipo. Un mánager sí ve a sus artistas.
+const invitados = e => (e.gs || []).map(G).filter(Boolean), invVisibles = e => invitados(e).filter(g => R().contactos || (R().artistas && llevaA(yo(), g)));
+const conQuien = e => { const l = [...invVisibles(e).map(nom), ...e.w.filter(w => w !== U.yo).map(w => W(w).n)]; return l.length > 3 ? `${l[0]}, ${l[1]} y ${l.length - 2} más` : juntar(l); };
 const tituloSes = e => {
   if (e.reu) return conQuien(e) ? `Reunión con ${conQuien(e)}` : 'Reunión';
   const p = P(e.p), c = p && Cn(p, e.c); return c ? `${FASES[e.k][0]} de ${c.n}` : e.t || 'Sesión';
@@ -47,10 +51,11 @@ const presentes = e => e.reu ? e.gs : e.k === 'voz' && P(e.p)?.cli ? [P(e.p).cli
 // Con qué se cruza una sesión o reunión: la misma persona, el mismo lugar, un compromiso del dueño o el estudio cerrado. A quien solo ve lo suyo no se le dice qué hay a esa hora.
 function cruces(s) {
   return S.agenda.filter(e => e.id !== s.id && !e.prop && e.tipo !== 'libre' && pisa(e, s.f, s.a, s.z)).flatMap(e => {
-    if (e.tipo === 'ocupado') return s.w.includes(1) ? [R().propias ? `${W(1).n} no puede a esa hora.` : `${W(1).n} está ocupado de ${rango(e.a, e.z)}`] : [];
-    if (e.tipo === 'bloqueo') return s.lug === 'Estudio' ? [R().propias ? 'El estudio no está disponible a esa hora.' : `El estudio está cerrado de ${rango(e.a, e.z)}`] : [];
+    if (e.tipo === 'ocupado') return s.w.includes(1) ? [lim() ? `${W(1).n} no puede a esa hora.` : `${W(1).n} está ocupado de ${rango(e.a, e.z)}`] : [];
+    if (e.tipo === 'bloqueo') return s.lug === 'Estudio' ? [lim() ? 'El estudio no está disponible a esa hora.' : `El estudio está cerrado de ${rango(e.a, e.z)}`] : [];
     const w = e.w.find(x => s.w.includes(x)), l = e.lug === s.lug && !SINSITIO.includes(e.lug), g = (e.reu || s.reu) && presentes(e).find(x => presentes(s).includes(x));
     if ((w || l) && !veEv(e)) return [w ? `${W(w).n} no puede a esa hora.` : e.lug === 'Estudio' ? 'El estudio no está disponible a esa hora.' : `${e.lug} no está disponible a esa hora.`];
+    if (g && !veEv(e)) return [`${nom(G(g))} no puede a esa hora.`];
     return w || l || g ? [`${w ? W(w).n : l ? e.lug : nom(G(g))} ya tiene ${e.reu ? 'una ' + tituloSes(e).toLowerCase().slice(0, 7) + tituloSes(e).slice(7) : tituloSes(e)} de ${rango(e.a, e.z)}`] : [];
   });
 }
@@ -66,7 +71,7 @@ function huecos(min0 = 60, menos) {
   return l.sort((x, y) => x.f.localeCompare(y.f) || x.a - y.a).filter((x, i, l) => !i || l[i - 1].f !== x.f || l[i - 1].a !== x.a || l[i - 1].z !== x.z);
 }
 // Los pagos por hacer no viven en S.agenda: salen de Finanzas.
-const delDia = f => [...pagosDia(f), ...S.agenda.filter(e => e.f === f && e.tipo !== 'libre' && veEv(e)), ...(R().propias ? [] : huecos().filter(h => h.f === f))].sort((x, y) => x.a - y.a);
+const delDia = f => [...pagosDia(f), ...S.agenda.filter(e => e.f === f && e.tipo !== 'libre' && veEv(e)), ...(lim() ? [] : huecos().filter(h => h.f === f))].sort((x, y) => x.a - y.a);
 const sesDe = (p, c, k) => proximas().filter(e => e.p === p && e.c === c && e.k === k);
 const sesDeGente = g => proximas().find(e => e.reu ? e.gs.includes(g.id) : P(e.p)?.cli === g.id);
 // La duración se recuerda por artista: la de su última sesión, o 4 horas.
@@ -82,14 +87,14 @@ const evento = (e, conDia) => e.tipo === 'pago' ? `<button class="ev tinte c-pag
 function calendario() {
   const r = R(), hoy = iso(), dia = U.dia || hoy, mes = U.cv === 'Mes', l0 = lunes(dia), dom = masDias(l0, 6), d = deF(dia);
   const rot = mes ? `${mayus(MESES[d.getMonth()])} de ${d.getFullYear()}` : `${deF(l0).getDate()}${deF(l0).getMonth() !== deF(dom).getMonth() ? ' ' + MES[deF(l0).getMonth()] : ''} al ${deF(dom).getDate()} ${MES[deF(dom).getMonth()]}`;
-  return cabeza() + `<div class="cab"><h1>Calendario</h1>${r.agenda ? `<div class="acciones cals">${b('dlg', 'agendar', svg(I.mas) + 'Sesión', 'btn lleno', 'aria-label="Agendar sesión"')}${b('dlg', 'reunion', svg(I.mas) + 'Reunión', 'btn lleno', 'aria-label="Agendar reunión"')}${r.espacios ? b('dlg', `espacio|${dia < hoy ? hoy : dia}`, 'Cambiar espacios', 'btn hueco') : ''}${b('dlg', 'ofrecer', 'Ofrecer espacios', 'btn hueco')}</div>` : r.propone ? `<div class="acciones cals">${b('dlg', 'agendar', 'Proponer sesión', 'btn lleno')}${b('dlg', 'reunion', 'Proponer reunión', 'btn lleno')}</div>` : ''}</div>
+  return cabeza() + `<div class="cab"><h1>Calendario</h1>${r.agenda ? `<div class="acciones cals">${b('dlg', 'agendar', svg(I.mas) + 'Sesión', 'btn lleno', 'aria-label="Agendar sesión"')}${b('dlg', 'reunion', svg(I.mas) + 'Reunión', 'btn lleno', 'aria-label="Agendar reunión"')}${r.espacios ? b('dlg', `espacio|${dia < hoy ? hoy : dia}`, 'Cambiar espacios', 'btn hueco') : ''}${r.contactos ? b('dlg', 'ofrecer', 'Ofrecer espacios', 'btn hueco') : ''}</div>` : r.propone ? `<div class="acciones cals">${r.trabaja ? b('dlg', 'agendar', 'Proponer sesión', 'btn lleno') : ''}${b('dlg', 'reunion', r.artistas ? 'Pedir reunión' : 'Proponer reunión', 'btn lleno')}</div>` : ''}</div>
   <div class="calbar"><div class="calnav">${b('mover', -1, svg(I.izq), 'icono', 'aria-label="Anterior"')}<h2 aria-live="polite">${rot}</h2>${b('mover', 1, svg(I.der), 'icono', 'aria-label="Siguiente"')}${b('hoy', '', 'Hoy')}</div>${seg('calv', ['Semana', 'Mes'], U.cv, 'cv', 'Vista')}</div>
   ${mes ? vistaMes(dia) : vistaSemana(l0)}`;
 }
 const vistaSemana = l0 => `<div class="semana">${DSEM.map((n, i) => { const f = masDias(l0, i), l = delDia(f); return `<section class="dia ${f === iso() ? 'hoy' : ''} ${f < iso() ? 'ido' : ''}"><h3><span>${n}</span><b>${deF(f).getDate()}</b></h3><div>${l.length ? l.map(e => evento(e)).join('') : `<p class="suave">Nada</p>`}</div></section>`; }).join('')}</div>`;
 function vistaMes(dia) {
   const d = deF(dia), m = d.getMonth(), ini = lunes(aF(new Date(d.getFullYear(), m, 1))), n = Math.ceil((numDia(aF(new Date(d.getFullYear(), m, 1))) + new Date(d.getFullYear(), m + 1, 0).getDate()) / 7) * 7, l = delDia(dia);
-  const tipos = R().propias ? ['proc', 'espera', 'aprobar'] : ['proc', 'espera', 'aprobar', 'ok', 'pend', 'tarde', 'pago'], N = { pago: 'Pago o cobro', proc: 'Sesión confirmada', espera: 'Sesión por confirmar', aprobar: 'Reunión', ok: 'Disponible', pend: 'Ocupado', tarde: 'Estudio cerrado' };
+  const tipos = lim() ? ['proc', 'espera', 'aprobar'] : ['proc', 'espera', 'aprobar', 'ok', 'pend', 'tarde', 'pago'], N = { pago: 'Pago o cobro', proc: 'Sesión confirmada', espera: 'Sesión por confirmar', aprobar: 'Reunión', ok: 'Disponible', pend: 'Ocupado', tarde: 'Estudio cerrado' };
   return `<div class="mes"><div class="sem">${DSEM.map(x => `<span>${x}</span>`).join('')}</div><div class="cuad">${Array.from({ length: n }, (_, i) => { const f = masDias(ini, i), l = delDia(f); return `<button data-a="dia" data-x="${f}" class="${deF(f).getMonth() !== m ? 'fuera' : ''} ${f === iso() ? 'hoy' : ''}" aria-pressed="${f === dia}" aria-label="${cuando(f)}, ${l.length ? cuenta(l.length, 'cosa', 'cosas') : 'nada'}"><b>${deF(f).getDate()}</b><span class="pts">${l.slice(0, 4).map(e => `<i class="c-${colorEv(e)} ${e.prop ? 'hue' : ''}"></i>`).join('')}</span><span class="txts">${l.slice(0, 3).map(e => `<i class="c-${colorEv(e)} ${e.prop ? 'hue' : ''}">${e.tipo === 'pago' ? '' : h12(e.a) + ' '}${esc(textoEv(e))}</i>`).join('')}${l.length > 3 ? `<small>${l.length - 3} más</small>` : ''}</span></button>`; }).join('')}</div>
   <p class="pistas">${tipos.map(t => `<span class="c-${t}"><i></i>${N[t]}</span>`).join('')}<span class="c-aprobar"><i class="hue"></i>Propuesta sin aceptar</span></p></div>
   <section class="deldia"><h2>${mayus(cuando(dia))}</h2>${l.length ? `<div>${l.map(e => evento(e)).join('')}</div>` : nada('No hay nada este día.')}</section>`;
@@ -135,8 +140,8 @@ function verEv(id) {
   if (e.de === U.yo && !e.visto) { e.visto = 1; guardar(); pintarCampana(); }
   const cr = r.agenda && !pasada(e) ? cruces(e) : [];
   ventana(tituloSes(e), `<p class="est c-${colorEv(e)}">${svg(tipoEv(e)[1])}${estadoSes(e)}</p>${cr.length ? `<p class="ojo cruce">${esc(cr.join(' '))}</p>` : ''}
-    <dl>${datoS('Día', mayus(cuando(e.f)))}${datoS('Hora', rango(e.a, e.z))}${datoS('Lugar', esc(e.lug))}${e.reu ? datoS('Asunto', esc(e.t)) + datoS('Proyecto', p && esc(p.n)) : datoS('Artista', esc(deQuien(e)))}${datoS('Mensaje', esc(e.men))}${e.reu && gs.length ? datoS(gs.length > 1 ? 'Invitados' : 'Invitado', esc(juntar(gs.map(nom)))) : ''}${r.propias ? '' : datoS(e.reu ? 'Del equipo' : 'Van', juntar(e.w.map(w => W(w).n)))}</dl>
-    ${!r.propias && e.mov?.length ? `<h3>Cambios de fecha</h3><ul class="movs">${e.mov.map(m => `<li>Era ${cuando(m.f)}, ${hora(m.a)} ${esc(m.m)}</li>`).join('')}</ul>` : ''}
+    <dl>${datoS('Día', mayus(cuando(e.f)))}${datoS('Hora', rango(e.a, e.z))}${datoS('Lugar', esc(e.lug))}${e.reu ? datoS('Asunto', esc(e.t)) + datoS('Proyecto', p && esc(p.n)) : datoS('Artista', esc(deQuien(e)))}${datoS('Mensaje', esc(e.men))}${e.reu && gs.length ? datoS(gs.length > 1 ? 'Invitados' : 'Invitado', esc(juntar(gs.map(nom)))) : ''}${r.propias || (r.ext && !e.reu) ? '' : datoS(e.reu ? 'Del equipo' : 'Van', juntar(e.w.map(w => W(w).n)))}</dl>
+    ${!lim() && e.mov?.length ? `<h3>Cambios de fecha</h3><ul class="movs">${e.mov.map(m => `<li>Era ${cuando(m.f)}, ${hora(m.a)} ${esc(m.m)}</li>`).join('')}</ul>` : ''}
     <div class="acciones col">${e.prop && r.aprueba && !pasada(e) ? b('aceptar', e.id, 'Aceptar', 'btn lleno') + b('dlg', `mover|${e.id}`, 'Aceptar con cambios', 'btn hueco') + b('dlg', `rechazar|${e.id}`, 'No aceptar', 'btn hueco') : ''}${e.prop === U.yo ? b('retirar', e.id, 'Retirar propuesta', 'btn hueco') : ''}${e.reu ? gs.map(g => b('ficha', g.id, `Abrir la ficha de ${esc(nom(g))}`, 'btn hueco')).join('') : ''}${p ? b('aviso', `${e.p}${e.c ? '|' + e.c : ''}/Avance`, 'Abrir el proyecto', 'btn hueco') : ''}${e.reu && !e.prop && r.dinero && e.f <= iso() ? b('dlg', `gastar|rel|${e.id}`, 'Anotar un gasto de esta reunión', 'btn hueco') : ''}${r.agenda && !e.prop && !pasada(e) ? `${e.conf ? '' : b('confirmar', e.id, 'Marcar confirmada', 'btn lleno')}${b('waconf', e.id, 'Escribir por WhatsApp', 'btn hueco')}${b('dlg', `mover|${e.id}`, 'Mover o cambiar', 'btn hueco')}${b('dlg', `cancelar|${e.id}`, `Cancelar ${que}`, 'btn hueco')}` : ''}</div>${r.agenda && sin.length ? `<p class="nota">Falta el teléfono de ${esc(juntar(sin.map(nom)))} en su ficha.</p>` : ''}`);
 }
 function verNo(id) {
@@ -150,16 +155,16 @@ const wa = t => window.open('https://wa.me/?text=' + encodeURIComponent(t.replac
 const aQuien = e => e.reu ? invitados(e).length ? invitados(e).map(nom) : e.w.filter(w => w !== U.yo).map(w => W(w).n.split(' ')[0]) : [deQuien(e)].filter(Boolean);
 const saludo = e => { const l = aQuien(e); return l.length > 1 ? 'Hola a todos. Les confirmo' : `Hola${l.length ? ', ' + l[0] : ''}. Te confirmo`; };
 
-const fasesAbiertas = () => S.pro.map(p => [p, p.can.flatMap(c => mias(c).filter(f => f.st !== 'ok' && f.k !== 'ent').map(f => [`${p.id}|${c.id}|${f.k}`, `${FASES[f.k][0]} de ${c.n}`]))]).filter(x => x[1].length);
+const fasesAbiertas = () => S.pro.map(p => [p, p.can.flatMap(c => mias(c).filter(f => f.st !== 'ok' && f.k !== 'ent').filter(f => !R().artistas || f.enc.includes(U.yo)).map(f => [`${p.id}|${c.id}|${f.k}`, `${FASES[f.k][0]} de ${c.n}`]))]).filter(x => x[1].length);
 // Una casilla por invitado. Se agregan las que hagan falta.
 const casilla = (v = '', i = 0) => `<input class="campo" name="n" id="f-n${i || ''}" autocomplete="off" list="dl" aria-label="Cliente o contacto ${i + 1}" value="${esc(v)}">`;
 function formSesion(s, x0, f0, a0, nueva) {
   const reu = !!(nueva || s?.reu), que = reu ? 'reunión' : 'sesión', r = R(), pro = r.propone, ace = s?.prop, sel0 = s ? invitados(s).map(nom) : reu && nueva.g ? [nom(G(nueva.g))] : [];
   const sel = s ? (s.p ? `${s.p}|${s.c}|${s.k}` : '') : x0, dur = s ? s.z - s.a : reu ? 60 : 240, DUR = [...new Set([...(reu ? [30, 60, 90, 120] : [120, 180, 240, 360, 480]), dur])].sort((a, z) => a - z);
-  return { t: ace ? 'Aceptar con cambios' : `${s ? 'Mover o cambiar' : pro ? 'Proponer' : 'Agendar'} ${que}`, s: s ? tituloSes(s) : pro ? `Le llega un aviso a ${W(1).n}. Queda en firme cuando la acepte.` : '', ok: ace ? 'Aceptar' : s ? 'Guardar' : pro ? 'Proponer' : 'Agendar',
-    h: (s ? campo('m', ace ? 'Mensaje (opcional)' : 'Si cambias el día o la hora, ¿por qué?', 'placeholder="El artista no puede, el estudio está cerrado"') : '') + (reu && r.contactos ? `<fieldset><legend>¿Con qué clientes o contactos? (opcional)</legend><div class="cas" id="z-n">${(sel0.length ? sel0 : ['']).map(casilla).join('')}</div>${b('masper', '', 'Agregar otra persona')}</fieldset>` + gente(() => true) + '<p class="nota" id="n-per"></p>' : '') + (s ? '' : reu ? campo('t', pro ? 'Asunto' : 'Asunto (opcional)', `${pro ? 'required ' : ''}placeholder="${pro ? 'Escuchar la pista, resolver dudas' : 'Planear el EP, firmar el contrato'}"`, pro ? 'Si hace falta que vaya el artista, escríbelo aquí.' : '') : `<label>¿Para qué?<select class="campo" name="x" id="f-x">${fasesAbiertas().map(([p, l]) => `<optgroup label="${esc(p.n)}, ${esc(artista(p))}">${l.map(([v, t]) => `<option value="${v}" ${v === sel ? 'selected' : ''}>${esc(t)}</option>`).join('')}</optgroup>`).join('')}<option value="">Otra cosa</option></select></label><div id="z-t">${campo('t', '¿Qué es?', 'placeholder="Prueba de voz, escuchar referencias"')}</div>`) +
+  return { t: ace ? 'Aceptar con cambios' : `${s ? 'Mover o cambiar' : r.artistas && reu ? 'Pedir' : pro ? 'Proponer' : 'Agendar'} ${que}`, s: s ? tituloSes(s) : pro ? `Le llega un aviso a ${W(1).n}. Queda en firme cuando la acepte.` : '', ok: ace ? 'Aceptar' : s ? 'Guardar' : r.artistas && pro ? 'Enviar solicitud' : pro ? 'Proponer' : 'Agendar',
+    h: (s ? campo('m', ace ? 'Mensaje (opcional)' : 'Si cambias el día o la hora, ¿por qué?', 'placeholder="El artista no puede, el estudio está cerrado"') : '') + (reu && r.contactos ? `<fieldset><legend>¿Con qué clientes o contactos? (opcional)</legend><div class="cas" id="z-n">${(sel0.length ? sel0 : ['']).map(casilla).join('')}</div>${b('masper', '', 'Agregar otra persona')}</fieldset>` + gente(() => true) + '<p class="nota" id="n-per"></p>' : reu && r.artistas && misArtistas().length ? ops('gx', '¿Va el artista? (opcional)', misArtistas().map(g => [g.id, esc(nom(g))]), [], 'checkbox') : '') + (s ? '' : reu ? campo('t', pro ? 'Asunto' : 'Asunto (opcional)', `${pro ? 'required ' : ''}placeholder="${pro ? 'Escuchar la pista, resolver dudas' : 'Planear el EP, firmar el contrato'}"`, pro && !r.artistas ? 'Si hace falta que vaya el artista, escríbelo aquí.' : '') : `<label>¿Para qué?<select class="campo" name="x" id="f-x">${fasesAbiertas().map(([p, l]) => `<optgroup label="${esc(p.n)}, ${esc(artista(p))}">${l.map(([v, t]) => `<option value="${v}" ${v === sel ? 'selected' : ''}>${esc(t)}</option>`).join('')}</optgroup>`).join('')}<option value="">Otra cosa</option></select></label><div id="z-t">${campo('t', '¿Qué es?', 'placeholder="Prueba de voz, escuchar referencias"')}</div>`) +
       ops('dur', '¿Cuánto dura?', DUR.map(m => [m, m < 60 ? `${m} min` : `${m / 60} h`.replace('.', ',')]), dur) + ops('lug', '¿Dónde?', reu ? LUGREU : LUGARES, s ? s.lug : 'Estudio') +
-      '<fieldset><legend>' + (pro ? '¿Quién más va?' : reu ? '¿Quién va del equipo?' : '¿Quién va?') + '</legend>' + EQUIPO.filter(w => (reu || w.rol !== 'admin') && !(pro && w.id === U.yo)).map(w => `<label class="w"><input type="checkbox" name="w" id="f-w${w.id}" value="${w.id}" ${(s ? s.w.includes(w.id) : reu && (w.id === 1 || w.id === U.yo)) ? 'checked' : ''}><span>${w.n}${reu ? `<i>${ROLES[w.rol].n}</i>` : ''}</span></label>`).join('') + '</fieldset>' + (reu && !s ? `<label>Proyecto (opcional)<select class="campo" name="p" id="f-p"><option value="">Ninguno</option>${visibles().map(p => `<option value="${p.id}" ${p.id === +nueva.p ? 'selected' : ''}>${esc(p.n)}, ${esc(artista(p))}</option>`).join('')}</select></label>` : '') +
+      '<fieldset><legend>' + (pro ? '¿Quién más va?' : reu ? '¿Quién va del equipo?' : '¿Quién va?') + '</legend>' + activos(...(s?.w || [])).filter(w => (reu || enFases(w) || s?.w.includes(w.id)) && !((pro || r.propias) && w.id === U.yo) && !(r.ext && w.id !== 1)).map(w => `<label class="w"><input type="checkbox" name="w" id="f-w${w.id}" value="${w.id}" ${(s ? s.w.includes(w.id) : reu && (w.id === 1 || w.id === U.yo)) ? 'checked' : ''}><span>${w.n}${reu ? `<i>${esc(nomRol(w))}</i>` : ''}</span></label>`).join('') + '</fieldset>' + (reu && !s ? `<label>Proyecto (opcional)<select class="campo" name="p" id="f-p"><option value="">Ninguno</option>${visibles().map(p => `<option value="${p.id}" ${p.id === +nueva.p ? 'selected' : ''}>${esc(p.n)}, ${esc(artista(p))}</option>`).join('')}</select></label>` : '') +
       `<fieldset><legend>Espacios abiertos${r.espacios ? '' : ` de ${W(1).n}`}</legend><div class="ops" id="z-hue"></div></fieldset><div class="par">${campo('f', 'Día', `type="date" min="${iso()}" value="${s ? s.f : f0 || ''}"`)}${campo('a', 'Empieza', `type="time" step="900" value="${s ? aReloj(s.a) : a0 ? aReloj(+a0) : ''}"`)}</div>
       <div class="ojo cruce" id="z-cru" hidden><p></p><label class="w"><input type="checkbox" name="forzar" id="f-forzar"><span>${pro ? 'Proponer' : ace ? 'Aceptar' : 'Agendar'} de todos modos</span></label></div><p class="nota" id="n-hue"></p>`,
     sync(f) {
@@ -177,11 +182,11 @@ function formSesion(s, x0, f0, a0, nueva) {
       $('#n-hue').textContent = e.f && e.a >= 0 ? `Queda ${cuando(e.f)}, ${rango(e.a, e.z)}${e.w.includes(1) && !l.some(h => h.f === e.f && h.a <= e.a && h.z >= e.z) && !c.length ? ' Está fuera de los espacios abiertos.' : ''}` : '';
     },
     go(d) {
-      const e = leerSes(d, s, reu); if (!e.f || !(e.a >= 0)) throw 'Elige un espacio o escribe el día y la hora.'; if (e.f < iso()) throw 'Ese día ya pasó.'; if (e.z > 1440) throw 'Pasa de la medianoche. Acórtala o empieza antes.'; if (!e.w.length) throw 'Elige al menos una persona.'; if (reu ? !nombres(d).length && e.w.length < 2 : !s && !e.p && !e.t) throw reu ? pro ? 'Marca con quién es la reunión.' : 'Falta con quién: escribe un cliente o marca a alguien más del equipo.' : 'Escribe qué es.';
+      const e = leerSes(d, s, reu); if (!e.f || !(e.a >= 0)) throw 'Elige un espacio o escribe el día y la hora.'; if (e.f < iso()) throw 'Ese día ya pasó.'; if (e.z > 1440) throw 'Pasa de la medianoche. Acórtala o empieza antes.'; if (!e.w.length) throw 'Elige al menos una persona.'; if (reu ? !nombres(d).length && !e.gs.length && e.w.length < 2 : !s && !e.p && !e.t) throw reu ? pro ? 'Marca con quién es la reunión.' : 'Falta con quién: escribe un cliente o marca a alguien más del equipo.' : 'Escribe qué es.';
       if (cruces(e).length && !d.get('forzar')) throw `Hay un cruce. Cambia la hora o marca "${pro ? 'Proponer' : ace ? 'Aceptar' : 'Agendar'} de todos modos".`;
       const z = s && Ev(s.id), txt = `${cuando(e.f) === 'hoy' || cuando(e.f) === 'mañana' ? fechaLarga(e.f) : cuando(e.f)}, ${hora(e.a)}`;
       const cambia = z && (z.f !== e.f || z.a !== e.a || z.z !== e.z), m = (d.get('m') || '').trim(); if (cambia && !ace && !m) throw 'Falta decir por qué se mueve.';
-      if (reu) e.gs = [...new Set(nombres(d).map(n => (busca(n) || persona(n, 'pro', 'Persona')).id))];
+      if (reu) e.gs = [...new Set([...nombres(d).map(n => (busca(n) || persona(n, 'pro', 'Persona')).id), ...d.getAll('gx').map(Number)])];
       if (ace) { Object.assign(z, e); acepta(z, cambia); if (m) z.men = m; return `Aceptada. ${W(z.de).n} verá el aviso.`; }
       if (z) { const antes = z.gs || []; if (cambia) (z.mov = z.mov || []).unshift({ f: z.f, a: z.a, z: z.z, m }); Object.assign(z, e, { conf: cambia ? 0 : z.conf }); if (cambia) anotaEv(z, `${tituloSes(z)} se movió a ${txt} ${m}`, reu ? antes : undefined); if (reu) anotaEv(z, `${tituloSes(z)}, ${txt}`, z.gs.filter(x => !antes.includes(x))); if (!cambia) return 'Cambios guardados'; }
       else { S.agenda.push({ ...e, id: ++S.n, ...(pro ? { prop: U.yo } : {}) }); if (!pro) anotaEv(e, `${tituloSes(e)}, ${txt}`); }
@@ -196,7 +201,7 @@ const nombres = d => { const l = d.getAll('n').map(n => n.trim()).filter(Boolean
 function acepta(e, otra) { e.de = e.prop; e.prop = 0; e.acep = iso(); e.otra = otra ? 1 : 0; e.visto = 0; e.conf = presentes(e).length ? 0 : 1; anotaEv(e, `${tituloSes(e)}, ${fechaLarga(e.f)}, ${hora(e.a)}`); }
 function leerSes(d, s, reu) {
   const a = aMin(d.get('a')), x = s || reu ? null : (d.get('x') || '').split('|');
-  return { id: s?.id || 0, tipo: 'sesion', reu: reu ? 1 : 0, gs: reu ? nombres(d).map(n => busca(n)?.id).filter(Boolean) : [], p: s ? s.p : reu ? +d.get('p') || 0 : +x[0] || 0, c: s ? s.c : reu ? 0 : +x[1] || 0, k: s ? s.k : reu ? '' : x[2] || '', t: s ? s.t : (d.get('t') || '').trim(), f: d.get('f'), a, z: a + +d.get('dur'), lug: d.get('lug'), w: [...d.getAll('w').map(Number), ...(R().propone ? [U.yo] : [])], conf: 0 };
+  return { id: s?.id || 0, tipo: 'sesion', reu: reu ? 1 : 0, gs: reu ? [...nombres(d).map(n => busca(n)?.id).filter(Boolean), ...d.getAll('gx').map(Number)] : [], p: s ? s.p : reu ? +d.get('p') || 0 : +x[0] || 0, c: s ? s.c : reu ? 0 : +x[1] || 0, k: s ? s.k : reu ? '' : x[2] || '', t: s ? s.t : (d.get('t') || '').trim(), f: d.get('f'), a, z: a + +d.get('dur'), lug: d.get('lug'), w: [...d.getAll('w').map(Number), ...(R().propone || R().propias ? [U.yo] : [])], conf: 0 };
 }
 
 Object.assign(DLG, {
