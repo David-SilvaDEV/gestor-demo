@@ -14,6 +14,9 @@ const listos = c => c.ent.filter(x => x[1] && !x[3]), entregados = c => c.ent.fi
 // Lo que impide entregar sin permiso del dueño: un saldo, o un precio que no se ha definido.
 const pendienteDe = p => !cobra(p) ? '' : !p.precio ? 'El precio está por definir' : saldo(p) ? `${artista(p)} debe ${plata(saldo(p))}` : '';
 const abiertaE = c => U.abre['e' + c.id] ?? porEntregar(c);
+// Entregado: todas las canciones están entregadas. El productor ve lo mismo, aunque su fase haya terminado antes.
+const entregadoP = p => p.can.length > 0 && p.can.every(c => faseEnt(c)?.st === 'ok');
+const fechaEnt = p => p.can.map(c => faseEnt(c)?.f || c.cons[0]?.f || '').sort().pop() || p.due || iso();
 const cobrable = p => cobra(p) && p.precio > 0;
 const puedeMez = c => R().aprueba || (R().trabaja && c.f.some(f => f.k === 'mez' && f.enc.includes(U.yo)));
 const veMez = c => mias(c).some(f => f.k === 'mez');
@@ -67,6 +70,14 @@ function filaEnt([p, c]) {
   const pend = R().dinero && pendienteDe(p), tarde = (c.due || p.due) && (c.due || p.due) < iso(), e = tarde ? 'tarde' : pend ? 'espera' : 'ok', L = listos(c).length + entregados(c).length, n = c.ent.length;
   return `<div class="pr"><button class="fila tinte c-${e} ${U.sel === p.id && U.can === c.id ? 'sel' : ''}" data-a="aentrega" data-x="${p.id}|${c.id}">${bolaP(p, e)}<span class="tit"><b>${esc(c.n)}</b><i>${esc(artista(p))}${p.can.length > 1 ? `, de ${esc(p.n)}` : ''}</i></span>
   <span class="sit est c-${e}">${tarde ? 'Atrasada, se entregaba' : p.due ? 'Para' : 'Sin fecha'}${p.due ? ` el ${fecha(p.due)}`.replace('el hoy', 'hoy') : ''}</span><span class="av c-${e}"><i><i style="width:${n ? 100 * L / n : 0}%"></i></i>${L} de ${n}</span>${R().dinero ? pago(p) : ''}<span class="fin">${svg(I.der)}</span></button></div>`;
+}
+
+/* Vistas de Proyectos: En curso, Por entregar y Entregados */
+const vistasP = (n, pe, d, v) => { const l = [['', 'En curso', n], ...(pe < 0 ? [] : [['entregar', 'Por entregar', pe]]), ['entregados', 'Entregados', d]]; return `<div class="tabs seg vistas" role="group" aria-label="Lista de proyectos" style="--n:${l.length};--i:${l.findIndex(x => x[0] === v)}">${l.map(([k, t, c]) => `<button data-a="plista" data-x="${k}" aria-pressed="${k === v}">${t}<small>${c}</small></button>`).join('')}</div>`; };
+function filaDel(p) {
+  const pend = R().dinero && pendienteDe(p), e = pend ? 'espera' : 'ok', n = p.can.length, a = p.can.length === 1 && !R().propias && p.can[0].cons[0]?.a;
+  return `<div class="pr"><button class="fila tinte c-${e} ${U.sel === p.id ? 'sel' : ''}" data-a="abrir" data-x="${p.id}">${bolaP(p, e)}<span class="tit"><b>${esc(p.n)}</b><i>${esc(artista(p))}, ${n > 1 ? `${p.tipo === 'EP' ? 'EP' : p.tipo.toLowerCase()} de ${n} canciones` : p.tipo.toLowerCase()}</i></span>
+  <span class="sit est c-ok">Entregado ${fechaEnt(p) === iso() ? 'hoy' : `el ${fecha(fechaEnt(p))}`}</span>${a && a !== artista(p) ? `<span class="av suave">A ${esc(a)}</span>` : ''}${R().dinero ? pago(p) : ''}<span class="fin">${R().dinero ? `<span class="etq">${p.asume}</span>` : ''}${svg(I.der)}</span></button></div>`;
 }
 
 /* Documentos y audios del proyecto */
@@ -134,8 +145,10 @@ Object.assign(DLG, {
       c.cons.unshift({ f: iso(), a, m: d.get('m'), u, l: L.map(x => [x[0], x[2]]), debe: !pend ? 0 : p.precio ? saldo(p) : 'sin' }); L.forEach(x => x[3] = 1);
       const todo = c.ent.every(x => x[3]); f.st = todo ? 'ok' : 'proc'; if (todo) f.f = iso(); U.abre['e' + c.id] = true;
       anota(p, 'Entrega', `${todo ? 'Se entregó' : 'Se entregó una parte de'} ${c.n} a ${a}.${pend ? ` ${pend}; el dueño la autorizó.` : ''}`); if (todo && p.can.every(z => !actual(z))) anota(p, 'Proyecto', `${p.n} quedó terminado y entregado.`);
-      return todo ? 'Canción entregada' : 'Entrega guardada. Faltan archivos';
+      return todo ? entregadoP(p) ? 'Proyecto entregado. Pasó a Entregados' : 'Canción entregada' : 'Entrega guardada. Faltan archivos';
     } }; },
+  devolverp: id => { const p = P(id), v = p.can.length > 1; return { t: 'Devolver a la lista', s: `${p.n} vuelve a En curso y queda por entregar. Las constancias se conservan.`, ok: 'Devolver', h: v ? ops('c', '¿Qué canciones?', p.can.map(c => [c.id, esc(c.n)]), [], 'checkbox') : '',
+    go(d) { const p = P(id), l = v ? p.can.filter(c => d.getAll('c').includes(String(c.id))) : p.can; if (!l.length) throw 'Elige al menos una canción.'; l.forEach(c => { faseEnt(c).st = 'pend'; c.ent.forEach(x => x[3] = 0); }); if (!EST[U.est]) U.est = ''; anota(p, 'Proyecto', `${p.n} volvió a la lista de proyectos en curso.`); return `${p.n} volvió a En curso`; } }; },
   constancia: (id, ci, i) => { const p = P(id), c = Cn(p, ci), k = c.cons[i]; return { t: 'Constancia de entrega', s: `${c.n}${p.can.length > 1 ? `, de ${p.n}` : ''}`, ok: 'Abrir WhatsApp',
     h: `<dl><div><dt>Para</dt><dd>${esc(k.a)}</dd></div><div><dt>Fecha</dt><dd>${fechaRec(k.f)}</dd></div>${k.m ? `<div><dt>Medio</dt><dd>${esc(k.m)}</dd></div>` : ''}${k.debe && R().dinero ? `<div><dt>Autorizada por el dueño</dt><dd>${k.debe === 'sin' ? 'Con el precio por definir' : `Con ${plata(k.debe)} de saldo`}</dd></div>` : ''}</dl><h3>Archivos entregados</h3><ul class="puntos">${k.l.map(x => `<li>${esc(x[0])}</li>`).join('')}</ul>
       <label>Mensaje<textarea class="campo" name="t" id="f-t" rows="8">${esc(`Hola, ${k.a}. ${k.f === iso() ? 'Hoy' : `El ${fechaRec(k.f)}`} te entregué ${c.n}. Esto es lo que recibes:\n${k.l.map(x => `- ${x[0]}${x[1] ? `: ${x[1]}` : ''}`).join('\n')}${k.u ? `\n\nTodo está en esta carpeta: ${k.u}` : ''}\n\nGuarda una copia, por favor. ¡Gracias por confiar en nosotros!`)}</textarea></label><p class="nota">WhatsApp te pregunta a quién enviarlo.</p>`,
