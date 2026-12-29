@@ -10,6 +10,7 @@ Verla: https://david-silvadev.github.io/gestor-demo/
 - `calendario.js`: sesiones, reuniones, espacios abiertos, compromisos y días cerrados.
 - `finanzas.js`: caja, cobros, pagos, gastos, historial, servicios y precios, y el recibo con código.
 - `entregas.js`: entrega de cada canción, mezclas, constancias, documentos, audios, tonalidad y portada, todo dentro de Proyectos.
+- `canciones.js`: servicios, precio y pagos de cada canción de un EP o álbum.
 - `estilo.css`: apariencia.
 
 Al publicar, sube el número `?v=` en `index.html`.

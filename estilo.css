@@ -482,3 +482,10 @@ dialog details[open] summary + * { margin-top: .2rem; }
 dialog:not([open]) { display: none; }
 dialog.viejo[open] { display: block; position: fixed; z-index: 50; inset: 0; height: max-content; overflow-y: auto; }
 .telon { position: fixed; z-index: 49; inset: 0; background: rgb(0 0 0 / .6); }
+
+/* Servicios y pagos por canción */
+.selsv + .selsv { border-top: 1px solid var(--linea); margin-top: .8rem; padding-top: .8rem; } .selsv h3 { font-size: 1.0625rem; font-weight: 600; margin: 0; } .selsv fieldset { margin-top: .3rem; } .ops input:disabled + span { opacity: .65; }
+.pagoc { display: grid; grid-template-columns: minmax(0, 1fr) 9rem 3.5rem; align-items: center; gap: 0 .6rem; padding: .35rem 0; } dialog .pagoc label { margin: 0; } .pagoc i { display: block; font-style: normal; font-weight: 400; font-size: .875rem; color: var(--suave); } .pagoc .campo { margin: 0; }
+dialog .regalo > div .pagoc { margin: 0; } @media (max-width: 30rem) { .regalo > div:has(.pagoc) { margin-left: 0; } }
+.lsv { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; padding: 0 1.1rem; font-size: .9375rem; color: var(--suave); } .extra { margin-top: .7rem; }
+#z-porcan { border-top: 1px solid var(--linea); margin-top: .5rem; padding-top: .8rem; } #z-porcan[hidden] { display: none; } .selsv h3 { color: var(--texto); }

@@ -14,6 +14,7 @@ const esteMes = () => ymDe(iso());
 
 /* Servicios */
 const serviciosVivos = () => S.serv.filter(s => !s.x && !s.de), Sv = id => S.serv.find(s => s.id === id);
+const usanSv = s => S.pro.filter(p => p.can.some(c => s.de ? s.de.every(d => c.sv.some(z => z.id === d)) : c.sv.some(z => z.id === s.id))).length;
 const costoSv = s => s.de ? suma(s.de.map(Sv).filter(Boolean), z => z.c) : s.c;
 // Precio según lo elegido: primero el paquete más grande que quepa, y lo demás se suma por separado.
 function sugerido(ids) {
@@ -23,7 +24,7 @@ function sugerido(ids) {
   return { v, c, sin, paq: paq.length && !q.length ? `l precio de ${paq[0].toLowerCase()}` : '' };
 }
 // Lo que le toca a alguien del equipo por las fases que tiene en un proyecto.
-const costoDe = (p, w) => suma(p.sv || [], s => s.c && s.k.some(k => p.can.some(c => c.f.some(f => f.k === k && f.enc.includes(w)))) ? s.c * p.can.length : 0);
+const costoDe = (p, w) => suma(p.can, c => suma(c.sv, s => s.c && c.f.some(f => s.k.includes(f.k) && f.enc.includes(w)) ? s.c : 0));
 
 /* Deudas sueltas, que no son de un proyecto */
 const deudas = dir => F().deudas.filter(d => d.dir === dir && !d.x), saldoD = d => Math.max(0, d.v - suma(d.pag, a => a.v));
@@ -41,7 +42,7 @@ function movs() {
   const l = [], pon = (tipo, f, v, n, s, m, o = {}) => l.push({ tipo, f, v, n, s, m, ...o });
   for (const p of S.pro) {
     const x = `irpagos:${p.id}`, art = invierte(p) ? String(p.cli || 0) : undefined;
-    p.abonos.forEach(a => pon('cliente', a.f, a.v, artista(p), p.n, a.m, { x, nul: a.x, r: a.r, rec: `p|${p.id}|${a.id}`, g: p.cli, u: a.u }));
+    p.abonos.forEach(a => pon('cliente', a.f, a.v, artista(p), aQue(p, a), a.m, { x, nul: a.x, r: a.r, rec: `p|${p.id}|${a.id}`, g: p.cli, u: a.u }));
     p.pagos.forEach((z, i) => z.hs.forEach((h, j) => pon('equipo', h.f, -h.v, W(z.w).n, p.n, h.m, { x, w: z.w, pid: p.id, art, can: h.c, bol: h.o === BOL, dev: h.dev, ref: `h|${p.id}|${i}|${j}` })));
     p.gastos.forEach((g, i) => pon('gasto', g[3], -g[1], g[0], p.n, g[5], { x, cat: 'pro', pid: p.id, art, can: g[6], bol: g[2] === BOL, dev: g[4], ref: `p|${p.id}|${i}` }));
   }
@@ -130,7 +131,7 @@ function fResumen() {
     <div><b>${falta ? `${mayus(mesLargo(ym))}: vas en ${Math.max(0, Math.round(100 * m.propio / (meta || 1)))} %` : `${mayus(mesLargo(ym))} ya está cubierto`}</b><span class="suave">Lo que te dejaron las producciones contra los gastos fijos</span></div>${medidor(100 * m.propio / (meta || 1), falta ? 'espera' : 'ok')}</section>
   ${seccion('Mes a mes', '', 'Toca un mes para ver el detalle.', `<div class="gen meses"><p class="ley"><span class="k1">Entró</span><span class="k2">Costó</span></p><div class="bars" role="group" aria-label="Meses">${meses.map((x, i) => `<button data-a="fmes" data-x="${x}" aria-pressed="${x === sel}" title="Entró ${plata(datos[i].entro)}, costó ${plata(datos[i].costo)}" aria-label="${mesLargo(x)}: entró ${plata(datos[i].entro)}, costó ${plata(datos[i].costo)}"><span><i class="k1" style="height:${100 * datos[i].entro / tope}%"></i><i class="k2" style="height:${100 * datos[i].costo / tope}%"></i></span>${MES[+x.slice(5) - 1]}</button>`).join('')}</div>
     <h3>${mayus(mesLargo(sel))}</h3><dl>${f('Entró', plata(d.entro))}${d.equipo ? f('Pagos al equipo', '-' + plata(d.equipo)) : ''}${d.cat.map(([k, v]) => f(CATS[k], '-' + plata(v))).join('')}${f(d.queda < 0 ? 'Faltó' : 'Quedó', plata(Math.abs(d.queda)), 'total')}</dl>${d.tuyo ? `<p class="nota">De esos gastos, ${plata(d.tuyo)} salieron de tu bolsillo.</p>` : ''}${d.retiro ? `<p class="nota">Tomaste ${plata(d.retiro)} para ti.</p>` : ''}</div>`)}
-  ${seccion('Ganancia por canción', '', 'Lo que paga el cliente menos equipo y gastos del proyecto. No incluye los gastos fijos.', `<ul class="lista">${S.pro.filter(p => cobra(p) && p.precio).map(p => { const q = cobro(p) - costo(p), n = p.can.length; return `<li><button class="deper" data-a="irmov" data-x="irpagos:${p.id}"><b>${esc(p.n)}</b><b class="der ${q < 0 ? 'menos' : ''}">${conSigno(q)}</b><span class="suave">${n > 1 ? `${n} canciones, ${conSigno(Math.round(q / n))} por cada una. ` : ''}${plata(cobro(p))} menos ${plata(costo(p))}${saldo(p) ? `. Faltan por cobrar ${plata(saldo(p))}` : ''}</span></button></li>`; }).join('') || '<li>Todavía no hay proyectos con precio.</li>'}</ul>`)}`;
+  ${seccion('Ganancia por canción', '', 'Lo que paga el cliente menos equipo y gastos del proyecto. No incluye los gastos fijos.', `<ul class="lista">${S.pro.filter(p => cobra(p) && p.precio).map(p => { const q = cobro(p) - costo(p), n = p.can.length; return `<li><button class="deper" data-a="irmov" data-x="irpagos:${p.id}"><b>${esc(p.n)}</b><b class="der ${q < 0 ? 'menos' : ''}">${conSigno(q)}</b><span class="suave">${n > 1 ? new Set(p.can.map(c => c.v)).size > 1 ? `${n} canciones con precios distintos. ` : `${n} canciones, ${conSigno(Math.round(q / n))} por cada una. ` : ''}${plata(cobro(p))} menos ${plata(costo(p))}${saldo(p) ? `. Faltan por cobrar ${plata(saldo(p))}` : ''}</span></button></li>`; }).join('') || '<li>Todavía no hay proyectos con precio.</li>'}</ul>`)}`;
 }
 function fCobrar() {
   const l = porCobrar(), q = norm(U.fq), rec = vivosR().filter(m => !q || norm(`${m.r} ${m.n} ${m.s}`).includes(q));
@@ -204,7 +205,7 @@ function pagosCliente(g) {
   ${seccion('Historial de pagos', '', '', l.length ? `<ul class="lista">${l.map(m => m.rec ? `<li class="${m.nul ? 'nul' : ''}"><button class="deper" data-a="recibo" data-x="${m.rec}"><b>${esc(m.s)}</b><b class="der">${plata(m.v)}</b><span class="suave">${[mayus(fecha(m.f)), m.m !== 'Sin especificar' && m.m, `recibo ${m.r}`, partesDe(m.r).length > 1 && 'pago repartido', m.nul && 'anulado'].filter(Boolean).join(', ')}</span></button></li>` : `<li><b>${esc(m.s)}</b><b class="der">${plata(m.v)}</b><span class="suave ancho">${mayus(fecha(m.f))}, ${m.m.toLowerCase()}</span></li>`).join('')}</ul>` : nada('Todavía no ha pagado nada.'))}`;
 }
 function fPrecios() {
-  const r = R(), sv = S.serv.filter(s => !s.x), no = S.serv.filter(s => s.x), usan = s => S.pro.filter(p => p.sv?.some(z => z.n === s.n)).length;
+  const r = R(), sv = S.serv.filter(s => !s.x), no = S.serv.filter(s => s.x), usan = usanSv;
   const fila = s => { const c = costoSv(s), sin = (s.de || []).map(Sv).filter(z => z?.x); return `<li><b>${esc(s.n)}</b><b class="der">${s.v ? plata(s.v) : 'Sin precio'}</b><span class="suave ancho">${s.de ? `Paquete: ${esc(juntar(s.de.map(d => Sv(d).n.toLowerCase())))}` : `Fases: ${juntar(s.k.map(min))}`}</span>${r.precio ? `<span class="ancho">${c ? `Te cuesta ${plata(c)}` : 'Sin costo directo'}${s.v ? `, te quedan <b>${conSigno(s.v - c)}</b>` : ''}</span>${sin.length ? `<span class="est c-espera ancho">${ico('espera')}No se aplica: eliminaste ${esc(juntar(sin.map(z => z.n.toLowerCase())))}</span>` : ''}<span class="enls ancho">${b('dlg', `servicio|${s.id}`, 'Editar', 'enl', `aria-label="Editar ${esc(s.n)}"`)}${b('dlg', `quitarserv|${s.id}`, 'Eliminar', 'enl', `aria-label="Eliminar ${esc(s.n)}"`)}</span>` : ''}</li>`; };
   return seccion('Servicios', r.precio ? b('dlg', 'servicio', svg(I.mas) + 'Nuevo servicio') : '', r.precio ? 'Llenan el precio al crear un proyecto. Si cambias uno, los proyectos ya creados conservan el suyo.' : 'Solo el dueño los cambia.', `<ul class="lista">${sv.filter(s => !s.de).map(fila).join('')}</ul>`)
   + seccion('Paquetes', r.precio ? b('dlg', 'servicio||1', svg(I.mas) + 'Nuevo paquete') : '', 'Un precio especial por varios servicios juntos.', sv.some(s => s.de) ? `<ul class="lista">${sv.filter(s => s.de).map(fila).join('')}</ul>` : nada('No hay paquetes.'))
@@ -229,16 +230,6 @@ const nuevoId = () => ++S.n, limpia = t => t.trim().replace(/[<>&"'|]/g, '');
 Object.assign(DLG, {
   pagar: (id, i) => { const suelto = +id === 0, p = suelto ? { n: F().trab.find(t => t.id === +i).n, can: [] } : P(id), hallar = () => suelto ? F().trab.find(t => t.id === +i) : P(id).pagos[i], x = hallar(); return { t: `Pagar a ${W(x.w).n}`, s: `${p.n}. Le faltan ${plata(x.v - x.p)} de ${plata(x.v)}.`, ok: 'Anotar pago', h: cValor('Valor', cuota(x)) + cCancion(p) + origen() + cFecha(), sync: syncO,
     go(d) { const z = hallar(), v = valor(d), f = dia1(d); if (v > z.v - z.p) throw `Es más de lo que falta (${plata(z.v - z.p)}).`; z.p += v; z.hs.push({ v, f, c: +d.get('c') || 0, ...leeO(d) }); return `Pago de ${plata(v)} anotado`; } }; },
-  // Pago desde la ficha del cliente: se marca a qué proyecto va, o a varios.
-  abonocli: (g, pid) => { const l = porAbonar(g), uno = l.length === 1; return { t: `Pago de ${nom(G(g))}`, s: uno ? 'Solo tiene este proyecto por pagar.' : '¿A qué proyecto va? Puedes marcar varios y repartir el pago.', ok: 'Guardar pago',
-    h: l.map(p => `<div class="regalo"><label class="w"><input type="checkbox" name="p" id="f-p${p.id}" value="${p.id}" ${uno || p.id === +pid ? 'checked' : ''}><span>${esc(p.n)}<i>${p.precio ? `Debe ${plata(saldo(p))}` : 'Precio por definir'}${tarda(p) ? ', atrasado' : ''}</i></span></label><div id="z-v${p.id}" hidden><label>¿Cuánto va a ${esc(p.n)}?<input class="campo" name="v${p.id}" id="f-v${p.id}" autocomplete="off" inputmode="numeric" data-plata></label>${p.precio ? b('ponerv', `${p.id}|${saldo(p)}`, `Todo: ${plata(saldo(p))}`, 'enl') : ''}</div></div>`).join('') + '<p class="nota" id="n-tot"></p>' + ops('m', 'Medio', ['Nequi', 'Transferencia', 'Efectivo'], 'Nequi') + `<div id="z-com">${campo('u', 'Enlace del comprobante (opcional)', 'inputmode="url" placeholder="https://"')}</div>`,
-    sync(f) { const si = l.filter(p => $('#f-p' + p.id, f).checked); l.forEach(p => { $('#z-v' + p.id, f).hidden = !si.includes(p); }); $('#n-tot', f).textContent = si.length > 1 ? `En total: ${plata(suma(si, p => numero($('#f-v' + p.id, f).value)))}. Sale un solo recibo con todos los proyectos.` : ''; $('#z-com', f).hidden = f.elements.m.value === 'Efectivo'; },
-    go(d) {
-      const si = d.getAll('p').map(id => [P(id), numero(d.get('v' + id))]); if (!si.length) throw 'Marca a qué proyecto va el pago.';
-      for (const [p, v] of si) { if (!v) throw `Escribe cuánto va a ${p.n}.`; if (p.precio && v > saldo(p)) throw `${p.n} debe ${plata(saldo(p))}, no puede recibir más.`; }
-      const m = d.get('m'), u = m === 'Efectivo' ? '' : url(d.get('u')), r = codigo(); si.forEach(([p, v]) => abonar(p, v, m, u, r));
-      return `Pago a ${juntar(si.map(([p]) => p.n))} guardado, recibo ${r}`;
-    } }; },
   trabajo: w0 => ({ t: 'Acordar un trabajo', s: 'Para algo que no es de un proyecto. Si es de una canción, agrégalo en la sección Pagos de ese proyecto.', ok: 'Guardar', h: elige('w', '¿Quién lo hace?', EQUIPO.filter(w => w.id !== 1).map(w => [w.id, w.n]), w0) + campo('n', '¿Qué trabajo?', 'required placeholder="Diseñar una portada"') + cValor('Valor acordado'),
     go(d) { const n = d.get('n').trim(); if (!n) throw 'Escribe qué trabajo es.'; F().trab.push({ id: nuevoId(), w: +d.get('w'), n, v: valor(d), p: 0, hs: [] }); return 'Trabajo acordado'; } }),
   sueldo: (id, w) => { const x = id && Fx(id), prox = x && (porVencer(400).find(o => o.x === x)?.f || x.base); return { t: `Pago fijo de ${W(x ? x.w : w).n}`, s: 'Se repite cada mes y cuenta como gasto fijo. No calcula prestaciones ni seguridad social.', ok: 'Guardar', h: cValor('Valor al mes', x?.v) + campo('base', 'Próximo pago', `type="date" value="${prox || iso()}"`) + (x ? `<div class="acciones">${b('quitarfijo', x.id, 'Ya no tiene pago fijo', 'btn hueco')}</div>` : ''),
@@ -286,7 +277,7 @@ Object.assign(DLG, {
       if (pq) { const de = d.getAll('de'); if (de.length < 2) throw 'Elige al menos dos servicios.'; if (!v) throw 'Escribe el precio del paquete.'; y = { n, de, v }; }
       else { const k = d.getAll('k'), nf = limpia(d.get('nf')); if (nf) { let q = Object.keys(FASES).find(q => norm(FASES[q][0]) === norm(nf)); if (!q) { q = 'f' + nuevoId(); FASES[q] = S.fasesx[q] = [mayus(nf), 1, '', d.get('pos')]; } if (!k.includes(q)) k.push(q); } if (!k.length) throw 'Elige al menos una fase o escribe una nueva.'; y = { n, k, v, c: numero(d.get('c')) }; }
       if (s) Object.assign(Sv(id), y); else S.serv.push({ id: 's' + nuevoId(), ...y }); return `${pq ? 'Paquete' : 'Servicio'} guardado`; } }; },
-  quitarserv: id => { const s = Sv(id), n = S.pro.filter(p => p.sv?.some(z => z.n === s.n)).length; return { t: `Eliminar ${s.n.toLowerCase()}`, s: `No saldrá en proyectos nuevos. ${n ? `${cuenta(n, 'proyecto que ya lo usa conserva', 'proyectos que ya lo usan conservan')} sus datos. ` : ''}Lo puedes recuperar cuando quieras.`, ok: 'Eliminar', h: '', go() { Sv(id).x = 1; return `${s.n} se eliminó`; } }; },
+  quitarserv: id => { const s = Sv(id), n = usanSv(s); return { t: `Eliminar ${s.n.toLowerCase()}`, s: `No saldrá en proyectos nuevos. ${n ? `${cuenta(n, 'proyecto que ya lo usa conserva', 'proyectos que ya lo usan conservan')} sus datos. ` : ''}Lo puedes recuperar cuando quieras.`, ok: 'Eliminar', h: '', go() { Sv(id).x = 1; return `${s.n} se eliminó`; } }; },
 });
 const DZ = (t, v) => datoS(t, v);
 const bgas = id => F().gastos.find(g => g.id === +id);
@@ -334,13 +325,14 @@ function datosRecibo(ref) {
   const [k, a, i] = ref.split('|');
   if (k === 'm') { const m = F().mov.find(m => m.id === +a); return { r: m.r, v: m.v, f: m.f, m: m.m, x: m.x, q: nom(G(m.g)) || m.q, n: m.n }; }
   const p = P(a), z = p.abonos.find(z => z.id === +i), hasta = suma(p.abonos.slice(0, p.abonos.indexOf(z) + 1).filter(o => !o.x || o === z), o => o.v), tot = z.tot ?? cobro(p);
-  const pt = partesDe(z.r).map(([p, a]) => ({ n: p.n, v: a.v, falta: a.tot ? a.falta : null }));
-  if (pt.length > 1) return { r: z.r, v: suma(pt, x => x.v), f: z.f, m: z.m, x: z.x, q: artista(p), n: juntar(pt.map(x => x.n)), partes: pt, tot: pt.every(x => x.falta !== null) ? 1 : 0, falta: suma(pt, x => x.falta || 0) };
-  return { r: z.r, v: z.v, f: z.f, m: z.m, x: z.x, q: artista(p), n: p.n, sub: p.tipo, tot, falta: z.falta ?? Math.max(0, tot - hasta), sin: !tot };
+  // En un pago repartido, lo que falta se cuenta una vez por proyecto: lo que quedó después de la última parte.
+  const pr = partesDe(z.r), ps = [...new Set(pr.map(x => x[0]))], uno = ps.length === 1, pt = pr.map(([p, a]) => ({ n: uno ? a.c ? Cn(p, a.c).n : `Al ${nomTipo(p)} en general` : aQue(p, a), v: a.v })), fal = ps.map(p => Math.min(...pr.filter(x => x[0] === p).map(([, a]) => a.tot ? a.falta : NaN)));
+  if (pt.length > 1) return { r: z.r, v: suma(pt, x => x.v), f: z.f, m: z.m, x: z.x, q: artista(p), n: juntar(ps.map(p => p.n)), uno, partes: pt, tot: fal.some(isNaN) ? 0 : 1, falta: suma(fal, x => x || 0) };
+  return { r: z.r, v: z.v, f: z.f, m: z.m, x: z.x, q: artista(p), n: aQue(p, z), sub: p.tipo, grupo: multi(p) && nomTipo(p), tot, falta: z.falta ?? Math.max(0, tot - hasta), sin: !tot };
 }
 let archivoRecibo = null;
 async function dibujaRecibo(o) {
-  const c = document.createElement('canvas'), W0 = 1080, H0 = 1500 + 92 * Math.max(0, (o.partes?.length || 0) - 2), g = c.getContext('2d'); c.width = W0; c.height = H0;
+  const c = document.createElement('canvas'), W0 = 1080, H0 = 1500 + 92 * Math.max(0, (o.partes?.length || 0) + (o.uno ? 1 : 0) - 2), g = c.getContext('2d'); c.width = W0; c.height = H0;
   const logo = new Image(); logo.src = 'logo-ds.webp';
   await Promise.all([logo.decode().catch(() => {}), document.fonts.load('600 90px Newsreader'), document.fonts.load('600 40px Inter')].map(x => Promise.resolve(x).catch(() => {})));
   const T = '#1c1814', S1 = '#625a4d', B1 = '#7f5520', L = '#e6dfd3', M = 90, txt = (t, x, y, f, col = T, al = 'left', mx = W0 - 2 * M) => { g.font = f; g.fillStyle = col; g.textAlign = al; let s = String(t); while (s.length > 2 && g.measureText(s).width > mx) s = s.slice(0, -2).trimEnd() + '…'; g.fillText(s, x, y); };
@@ -351,7 +343,7 @@ async function dibujaRecibo(o) {
   g.fillStyle = '#f3efe7'; g.beginPath(); if (g.roundRect) g.roundRect(M, 450, W0 - 2 * M, 220, 36); else g.rect(M, 450, W0 - 2 * M, 220); g.fill();
   txt('Recibimos', M + 50, 525, '400 38px Inter, sans-serif', S1); txt(plata(o.v), M + 50, 625, '700 92px Inter, sans-serif');
   let y = 770; const fila = (t, v, f = '600') => { txt(t, M, y, '400 38px Inter, sans-serif', S1, 'left', 500); txt(v, W0 - M, y, `${f} 40px Inter, sans-serif`, T, 'right', 600); g.fillStyle = L; g.fillRect(M, y + 32, W0 - 2 * M, 2); y += 92; };
-  fila('De', o.q); if (!o.partes) fila('Por', o.n); if (o.sub) fila('Tipo', o.sub); if (o.m && o.m !== 'Sin especificar') fila('Medio', o.m); if (o.partes) { o.partes.forEach(x => fila(x.n, plata(x.v))); if (o.tot) fila(o.falta ? 'Falta entre todos' : 'Estado', o.falta ? plata(o.falta) : 'Pagado completo', '700'); } else if (o.tot) { fila('Valor acordado', plata(o.tot)); fila(o.falta ? 'Falta por pagar' : 'Estado', o.falta ? plata(o.falta) : 'Pagado completo', '700'); } else if (o.sin) fila('Valor acordado', 'Por definir');
+  fila('De', o.q); if (!o.partes || o.uno) fila('Por', o.n); if (o.sub) fila('Tipo', o.sub); if (o.m && o.m !== 'Sin especificar') fila('Medio', o.m); if (o.partes) { o.partes.forEach(x => fila(x.n, plata(x.v))); if (o.tot) fila(o.falta ? o.uno ? 'Falta por pagar' : 'Falta entre todos' : 'Estado', o.falta ? plata(o.falta) : 'Pagado completo', '700'); } else if (o.tot) { fila(o.grupo ? `Valor del ${o.grupo}` : 'Valor acordado', plata(o.tot)); fila(o.falta ? o.grupo ? `Falta del ${o.grupo}` : 'Falta por pagar' : 'Estado', o.falta ? plata(o.falta) : 'Pagado completo', '700'); } else if (o.sin) fila('Valor acordado', 'Por definir');
   txt('Este recibo no es una factura electrónica.', M, H0 - 130, '400 32px Inter, sans-serif', S1); txt('Ejemplo con datos inventados.', M, H0 - 82, '400 32px Inter, sans-serif', S1);
   if (o.x) { g.save(); g.translate(W0 / 2, 860); g.rotate(-.3); g.globalAlpha = .75; txt('ANULADO', 0, 0, '700 190px Inter, sans-serif', '#a1332a', 'center'); g.restore(); }
   return c;
