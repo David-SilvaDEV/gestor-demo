@@ -191,7 +191,7 @@ function fHistorial() {
 // Lo que ve cada persona del equipo de sus propios pagos. No muestra precios, clientes ni de dónde salió el dinero.
 function historialEquipo(w) {
   const { l, fijo, ven, hs, recibido, falta } = deTrabajador(w), prox = fijo && porVencer(400).find(o => o.x === fijo);
-  return `<section><div class="cifras gen"><div><span>Recibido</span><b>${plata(recibido)}</b></div><div><span>Falta</span><b>${plata(falta)}</b></div></div></section>
+  return `<section><div class="cifras gen"><div><span>Recibido</span><b>${plata(recibido)}</b></div><div><span>Falta</span><b>${plata(falta)}</b></div></div><div class="acciones hs">${b('dlg', `historial|${w}`, 'Descargar historial')}</div></section>
   ${fijo ? seccion('Pago fijo', '', '', `<ul class="lista"><li class="tinte c-${ven.length ? 'tarde' : 'ok'}"><b>Cada mes</b><b class="der">${plata(fijo.v)}</b><span class="suave ancho">${prox ? `${plazo(prox.f)}, ${fecha(prox.f)}` : ''}</span></li></ul>`) : ''}
   ${!l.length && fijo ? '' : seccion('Por trabajo', '', '', l.length ? `<ul class="lista">${l.map(x => { const e = x.p >= x.v ? 'ok' : x.p ? 'proc' : 'pend'; return `<li class="tinte c-${e}"><b>${esc(x.pr.n)}</b><b class="der">${plata(x.v)}</b><span class="est c-${e} ancho">${ico(e)}${e === 'ok' ? 'Pagado completo' : x.p ? `Pagado ${plata(x.p)}, falta ${plata(x.v - x.p)}` : 'Sin pagos todavía'}</span></li>`; }).join('')}</ul>` : nada('Todavía no hay pagos acordados.'))}
   ${seccion('Historial de pagos', '', '', hs.length ? `<ul class="lista">${hs.map(h => `<li><b>${plata(h.v)}</b><span class="der">${fecha(h.f)}</span><span class="suave ancho">${esc(h.n)}, ${h.m.toLowerCase()}</span></li>`).join('')}</ul>` : nada('Todavía no hay pagos.'))}`;

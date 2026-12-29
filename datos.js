@@ -34,7 +34,7 @@ const ROLES = {
   manager: { n: 'Mánager', t: 'Proyectos y contratos de los artistas que le marques.', da: { propone: 1, vecon: 1, contratos: 1, plantillas: 1, mispagos: 1 } },
 };
 // roles = uno o varios. art = artistas que lleva un mánager: números de ficha, 0 para el dueño como artista, o 'sello'. lado = 'artista' si el mánager es del artista y no lo paga Deities. x = 1 si ya no está.
-const persona1 = (id, n, roles, d, x = {}) => ({ id, n, roles, d, tel: '', mail: '', por: '', perm: {}, art: [], lado: '', est: [], h: [], x: 0, ...x });
+const persona1 = (id, n, roles, d, x = {}) => ({ id, n, roles, d, tel: '', mail: '', por: '', perm: {}, art: [], lado: '', est: [], h: [], fas: null, x: 0, ...x });
 const EQUIPO0 = [
   persona1(1, 'Simón Duarte', ['dueno'], 'Grabación, mezcla y máster', { tel: '300 000 0020' }),
   persona1(2, 'Elian Vega', ['productor'], 'Pistas', { tel: '300 000 0021', est: [{ id: 1, v: 5, p: 2, c: 21, k: 'pista', t: 'La mandó antes de la fecha.', f: iso(-25), q: 1 }, { id: 2, v: 4, p: 3, c: 31, k: 'pista', t: '', f: iso(-8), q: 1 }] }),

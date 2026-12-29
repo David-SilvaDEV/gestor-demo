@@ -229,6 +229,7 @@ function avisos() {
   avisosAgenda(pon);
   avisosFin(pon);
   avisosCon(pon);
+  avisosCreados(pon);
   const peso = a => ['tarde', 'aprobar', 'espera', 'proc', 'ok'].indexOf(a.e);
   return l.sort((a, z) => peso(a) - peso(z));
 }
@@ -264,7 +265,7 @@ function proyectos() {
   // Lo entregado sale de la lista principal y queda en su propia vista.
   const dl = U.est === 'entregados', base = todo.filter(p => !entregadoP(p)), del = todo.filter(entregadoP), hoja = dl ? del : base, ent = U.est === 'entregar' && !r.propias, est0 = EST[U.est] ? U.est : '', pe = cancionesPorEntregar(base), ver = ent ? pe.filter(([p]) => !U.pago || !r.dinero || estPago(p) === U.pago) : dl ? del.filter(p => !U.pago || !r.dinero || estPago(p) === U.pago).sort((a, z) => fechaEnt(z).localeCompare(fechaEnt(a))) : base.filter(p => (!est0 || estPro(p) === est0) && (!U.pago || !r.dinero || estPago(p) === U.pago));
   return `<div class="${s ? 'tiene' : ''}">${cabeza()}
-  <div class="cab"><h1>${r.propias ? 'Mis fases' : 'Proyectos'}</h1>${r.crea ? b('nuevo', '', svg(I.mas) + 'Nuevo proyecto', 'btn lleno') : ''}</div>
+  <div class="cab"><h1>${r.propias ? 'Mis fases' : 'Proyectos'}</h1>${r.crea ? b('nuevo', '', svg(I.mas) + 'Nuevo proyecto', 'btn lleno') : `${r.creap ? b('dlg', 'nuevop', svg(I.mas) + 'Nuevo proyecto', 'btn lleno') : ''}${r.trabaja ? b('dlg', 'historial', 'Descargar mi historial', 'btn hueco') : ''}`}</div>
   ${vistasP(base.length, r.propias ? -1 : pe.length, del.length, ent ? 'entregar' : dl ? 'entregados' : '')}
   <div class="clave"><button class="plegar" data-a="clave" data-x="" aria-expanded="${!U.plegada}"><span>Colores y símbolos</span>${svg(I.der)}</button>${U.plegada ? (est0 || U.pago ? `<div class="activos">${est0 ? b('est', est0, svg(EST[est0][1]) + EST[est0][0], 'chip c-' + est0, 'aria-pressed="true"') : ''}${U.pago && r.dinero ? b('pago', U.pago, svg(PAGO[U.pago][1]) + PAGO[U.pago][0], 'chip', 'aria-pressed="true"') : ''}</div>` : '') : `<span>Cómo va</span><div>${Object.entries(EST).map(([k, v]) => b('est', k, svg(v[1]) + v[0] + `<small>${k === 'ok' && !r.propias ? del.length : base.filter(p => estPro(p) === k).length}</small>`, 'chip c-' + k, `aria-pressed="${U.est === k || (dl && k === 'ok' && !r.propias)}"`)).join('')}</div>
   ${r.dinero ? `<span>Pago</span><div>${Object.entries(PAGO).map(([k, v]) => b('pago', k, svg(v[1]) + v[0] + `<small>${hoja.filter(p => estPago(p) === k).length}</small>`, 'chip', `aria-pressed="${U.pago === k}"`)).join('')}</div>` : ''}`}</div>
@@ -289,7 +290,7 @@ function detalle(p) {
   ${r.dinero && cobra(p) ? `<div><b>Pagos</b>${pago(p)}</div><span class="barrap" style="--c:var(--texto)"><i style="width:${p.precio ? Math.min(100, 100 * abonado(p) / (cobro(p) || 1)) : 0}%"></i></span>` : ''}
   ${r.mispagos && !r.dinero && mp ? `<div style="margin:1rem 0 0"><b>Tu pago: ${plata(mp.v)}</b><span class="suave">Recibiste ${plata(mp.p)}</span></div>` : ''}</div>
   ${r.crea && prod ? `<div class="acciones" style="margin-bottom:1.1rem">${b('como', prod, svg(I.ojo) + `Ver como ${W(prod).n.split(' ')[0]}, productor`)}</div>` : ''}
-  ${entregadoP(p) && r.aprueba ? `<div class="entp"><span>Entregado ${fechaEnt(p) === iso() ? 'hoy' : `el ${fecha(fechaEnt(p))}`}. Está en Entregados.</span>${b('dlg', `devolverp|${p.id}`, 'Devolver a la lista')}</div>` : ''}
+  ${avisoCreado(p)}${entregadoP(p) && r.aprueba ? `<div class="entp"><span>Entregado ${fechaEnt(p) === iso() ? 'hoy' : `el ${fecha(fechaEnt(p))}`}. Está en Entregados.</span>${b('dlg', `devolverp|${p.id}`, 'Devolver a la lista')}</div>` : ''}
   ${seg('tabs', tabs, t, 'tab', 'Secciones del proyecto')}<div class="hoja">${{ Avance: tAvance, Pagos: tPagos, Documentos: tDocumentos, Contratos: tContratos, Audios: tAudios }[t](p)}</div>`;
 }
 function tAvance(p) {
