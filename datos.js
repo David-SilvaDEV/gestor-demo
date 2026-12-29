@@ -22,9 +22,9 @@ const ENTREGA = {
 };
 // Qué puede hacer cada rol. "propias" = solo ve las fases que tiene asignadas.
 const ROLES = {
-  dueno: { n: 'Dueño', dinero: 1, docs: 1, contactos: 1, aprueba: 1, califica: 1, agenda: 1, crea: 1, asigna: 1, precio: 1 },
-  admin: { n: 'Administrativo', califica: 1, dinero: 1, docs: 1, contactos: 1 },
-  productor: { n: 'Productor', propias: 1, trabaja: 1 },
+  dueno: { n: 'Dueño', dinero: 1, docs: 1, contactos: 1, aprueba: 1, califica: 1, agenda: 1, espacios: 1, crea: 1, asigna: 1, precio: 1 },
+  admin: { n: 'Administrativo', califica: 1, agenda: 1, dinero: 1, docs: 1, contactos: 1 },
+  productor: { n: 'Productor', propias: 1, trabaja: 1, propone: 1 },
 };
 const EQUIPO = [
   { id: 1, n: 'Simón Duarte', rol: 'dueno', d: 'Grabación, mezcla y máster' },
@@ -54,6 +54,9 @@ function semilla() {
       { id: 92, tipo: 'sesion', p: 1, c: 11, k: 'pista', t: '', f: iso(), a: 900, z: 1140, lug: 'Estación del productor', w: [2], conf: 1 },
       { id: 93, tipo: 'sesion', p: 4, c: 41, k: 'voz', t: '', f: iso(2), a: 840, z: 960, lug: 'Estudio', w: [1], conf: 0 },
       { id: 94, tipo: 'sesion', p: 6, c: 62, k: 'pista', t: '', f: iso(5), a: 600, z: 840, lug: 'Estudio', w: [2], conf: 1, mov: [{ f: iso(3), a: 600, z: 840, m: 'El estudio estaba cerrado.' }] },
+      { id: 95, tipo: 'sesion', reu: 1, gs: [], p: 0, c: 0, k: '', t: 'Revisar las pistas pendientes', f: iso(4), a: 1020, z: 1080, lug: 'Estudio', w: [1, 2], conf: 1 },
+      { id: 96, tipo: 'sesion', reu: 1, gs: [8], p: 0, c: 0, k: '', t: 'Conocer su proyecto', f: iso(1), a: 900, z: 930, lug: 'Videollamada', w: [1], conf: 0 },
+      { id: 97, tipo: 'sesion', reu: 1, gs: [], prop: 2, p: 0, c: 0, k: '', t: 'Escuchar dos versiones de la pista', f: iso(6), a: 960, z: 1020, lug: 'Videollamada', w: [1, 2], conf: 0 },
       { id: 81, tipo: 'libre', f: iso(2), a: 840, z: 1140, t: '' }, { id: 82, tipo: 'libre', f: iso(5), a: 540, z: 1080, t: '' }, { id: 83, tipo: 'libre', f: iso(9), a: 840, z: 1080, t: '' },
       { id: 84, tipo: 'ocupado', f: iso(1), a: 480, z: 720, t: 'Diligencia' }, { id: 85, tipo: 'bloqueo', f: iso(3), a: 480, z: 1080, t: 'Pintura de la cabina' },
     ],
