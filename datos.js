@@ -10,32 +10,37 @@ const FASES = {
   voz: ['Voces', 1, 'Estudio'], mez: ['Mezcla', 1, 'Estudio'], mas: ['Máster', 1, 'Estudio'], ent: ['Entrega', 1, ''],
 };
 const LUGARES = ['Estudio', 'Estación del productor', 'Otro lugar'];
-const SERVICIOS = [
-  ['comp', 'Composición', ['comp']], ['arr', 'Arreglos', ['arr']], ['pista', 'Pista', ['pista']],
-  ['inst', 'Grabación de instrumentos', ['inst']], ['voz', 'Grabación de voces', ['voz']], ['mm', 'Mezcla y mastering', ['mez', 'mas']],
+// Con estos servicios empieza la demostración; después mandan los de S.serv, que se editan en Finanzas.
+// k = fases que agrega, v = lo que paga el cliente, c = lo que le cuesta al estudio. Un paquete lleva "de" en vez de k: es un precio especial por varios juntos.
+const SERVICIOS = () => [
+  { id: 'comp', n: 'Composición', k: ['comp'], v: 250000, c: 0 }, { id: 'arr', n: 'Arreglos', k: ['arr'], v: 200000, c: 120000 }, { id: 'pista', n: 'Pista', k: ['pista'], v: 600000, c: 250000 },
+  { id: 'inst', n: 'Grabación de instrumentos', k: ['inst'], v: 180000, c: 120000 }, { id: 'voz', n: 'Grabación de voces', k: ['voz'], v: 240000, c: 0 }, { id: 'mm', n: 'Mezcla y mastering', k: ['mez', 'mas'], v: 420000, c: 0 },
+  { id: 'full', n: 'Producción completa', de: ['pista', 'voz', 'mm'], v: 1200000 },
 ];
-const PRECIO_BASE = 1200000;
 const ENTREGA = {
   full: ['Canción en WAV', 'Canción en MP3', 'Instrumental en WAV', 'Instrumental en MP3', 'Versión solo con coros', 'Versión con la voz principal bajita', 'Versión para YouTube', 'Versión para Spotify'],
   mezcla: ['Canción en WAV', 'Canción en MP3', 'Versión para YouTube', 'Versión para Spotify'],
   pieza: ['Pieza en WAV', 'Pieza en MP3'],
+  otro: ['Archivo final'],
 };
 // Qué puede hacer cada rol. "propias" = solo ve las fases que tiene asignadas.
 const ROLES = {
-  dueno: { n: 'Dueño', dinero: 1, docs: 1, contactos: 1, aprueba: 1, califica: 1, agenda: 1, espacios: 1, crea: 1, asigna: 1, precio: 1 },
+  dueno: { n: 'Dueño', dinero: 1, docs: 1, contactos: 1, aprueba: 1, caja: 1, califica: 1, agenda: 1, espacios: 1, crea: 1, asigna: 1, precio: 1 },
   admin: { n: 'Administrativo', califica: 1, agenda: 1, dinero: 1, docs: 1, contactos: 1 },
   productor: { n: 'Productor', propias: 1, trabaja: 1, propone: 1 },
 };
-const EQUIPO = [
+const EQUIPO0 = [
   { id: 1, n: 'Simón Duarte', rol: 'dueno', d: 'Grabación, mezcla y máster' },
   { id: 2, n: 'Elian Vega', rol: 'productor', d: 'Pistas' },
   { id: 3, n: 'Nora Gil', rol: 'productor', d: 'Instrumentos y arreglos' },
   { id: 5, n: 'Paula Mejía', rol: 'admin', d: 'Pagos y documentos' },
 ];
+// Los de siempre más los que agregue el dueño (S.equipox).
+const EQUIPO = [...EQUIPO0];
 
 // con = fase anterior con la que corre a la vez; vacío, espera a que termine todo lo anterior.
 function armarFases(claves) {
-  return Object.keys(FASES).filter(k => claves.includes(k) || k === 'ent').map(k => ({ k, st: 'pend', enc: [FASES[k][1]], lug: FASES[k][2], con: '', esp: '', nota: '' }));
+  return ordenFases().filter(k => claves.includes(k) || k === 'ent').map(k => ({ k, st: 'pend', enc: [FASES[k][1]], lug: FASES[k][2], con: '', esp: '', nota: '' }));
 }
 function armarCancion(id, n, claves, lista, hechas = 0, actual, extra = {}) {
   const f = armarFases(claves);
@@ -44,7 +49,47 @@ function armarCancion(id, n, claves, lista, hechas = 0, actual, extra = {}) {
   const L = ENTREGA[lista];
   return { id, n, f, ent: L.map(t => [t, hechas >= f.length]), mez: [], due: '', ...extra };
 }
+// Las fases que crea el dueño llevan su lugar en la cuarta casilla: antes de la mezcla o al final.
+const ordenFases = () => { const l = Object.keys(FASES), nueva = p => l.filter(k => FASES[k][3] === p); return l.filter(k => !FASES[k][3]).flatMap(k => k === 'mez' ? [...nueva('antes'), k] : k === 'ent' ? [...nueva('final'), k] : [k]); };
 const aLaVez = (c, k, con, st) => { Object.assign(c.f.find(f => f.k === k), { con, st }); return c; };
+// Finanzas. Lo de los proyectos no se copia aquí: se lee de cada proyecto.
+// o = de dónde salió: 'Compañía' es la caja del estudio. dev = 1 si el estudio debe devolverlo. x = 1 si se anuló.
+function semillaFin() {
+  const dia = (n, d) => { const h = new Date(), f = new Date(h.getFullYear(), h.getMonth() + n, d); return [f.getFullYear(), f.getMonth() + 1, d].map(x => String(x).padStart(2, '0')).join('-'); };
+  const fijos = [
+    { id: 1, n: 'Luz', tipo: 'De la casa', v: 180000, pct: 40, cada: 1, base: dia(-5, 12) }, { id: 2, n: 'Internet', tipo: 'De la casa', v: 95000, pct: 50, cada: 1, base: dia(-5, 5) },
+    { id: 3, n: 'Efectos para mezclar', tipo: 'Suscripción', v: 62000, pct: 100, cada: 1, base: dia(-5, 20) }, { id: 4, n: 'Programa de grabación', tipo: 'Suscripción', v: 480000, pct: 100, cada: 12, base: iso(6) },
+    { id: 5, n: 'Sueldo de Paula Mejía', tipo: 'Sueldo', w: 5, v: 200000, pct: 100, cada: 1, base: dia(-3, 28) },
+  ];
+  const gastos = [], luz = [176000, 191000, 168000, 183000, 172000];
+  for (let n = -5; n <= 0; n++) for (const x of fijos.slice(0, 3)) {
+    const f = dia(n, +x.base.slice(8)); if (f > iso() || (x.id === 1 && n === 0)) continue;
+    const tot = x.id === 1 ? luz[n + 5] : x.v, casa = x.id !== 3;
+    gastos.push({ id: gastos.length + 1, n: x.n, cat: 'fijo', fijo: x.id, ym: f.slice(0, 7), tot, v: Math.round(tot * x.pct / 100), f, o: casa && n % 2 ? 'Mi bolsillo' : 'Compañía', dev: 0, m: 'Transferencia' });
+  }
+  for (let n = -3; n <= 0; n++) { const f = dia(n, 28); if (f <= iso()) gastos.push({ id: 30 + n, n: 'Sueldo de Paula Mejía', cat: 'sue', w: 5, fijo: 5, ym: f.slice(0, 7), v: 200000, f, o: 'Compañía', dev: 0, m: 'Transferencia' }); }
+  gastos.push(
+    { id: 40, n: 'Cables y conectores', cat: 'oca', v: 85000, f: iso(-11), o: 'Compañía', dev: 0, m: 'Efectivo' }, { id: 41, n: 'Paneles para la cabina', cat: 'inv', v: 320000, f: iso(-52), o: 'Mi bolsillo', dev: 1, m: '' },
+    { id: 42, n: 'Cena', cat: 'rel', con: 'Mateo Quiroga', para: 'Hablar de una colaboración', v: 74000, f: iso(-7), o: 'Compañía', dev: 0, m: 'Transferencia', cli: 0 },
+    { id: 43, n: 'Café', cat: 'rel', con: 'Compositores de la ciudad', para: 'Que conozcan el estudio', v: 38000, f: iso(-45), o: 'Compañía', dev: 0, m: 'Efectivo', cli: 5 },
+    { id: 44, n: 'Sesión de fotos', cat: 'art', art: '4', sub: 'Fotos y video', v: 160000, f: iso(-19), o: 'Mi bolsillo', dev: 0, m: '' });
+  return {
+    v: 1, ini: { c: 1300000, e: 250000 }, tope: 150000, fijos, gastos,
+    // tipo: ingreso | aporte | retiro | devol | ajuste
+    mov: [
+      { id: 1, tipo: 'ingreso', n: 'Beat y grabación', g: 6, v: 650000, f: iso(-163), m: 'Transferencia', r: 'DEI-2026-0009' }, { id: 2, tipo: 'ingreso', n: 'Jingle', g: 3, v: 480000, f: iso(-150), m: 'Transferencia', r: 'DEI-2026-0010' },
+      { id: 3, tipo: 'ingreso', n: 'Voces para demo', g: 1, v: 240000, f: iso(-87), m: 'Nequi', r: 'DEI-2026-0011' }, { id: 4, tipo: 'ingreso', n: 'Grabación de guitarras', g: 2, v: 360000, f: iso(-60), m: 'Efectivo', r: 'DEI-2026-0012' },
+      { id: 5, tipo: 'retiro', n: '', v: 100000, f: iso(-14), m: 'Efectivo' },
+    ],
+    // Trabajos por prestación de servicios que no son de un proyecto.
+    trab: [{ id: 1, w: 3, n: 'Afinar los instrumentos del estudio', v: 120000, p: 60000, hs: [{ v: 60000, f: iso(-9), m: 'Transferencia', o: 'Compañía' }] }],
+    // dir: favor (le deben al estudio) | contra (el estudio debe). caja = 1 si fue plata prestada que pasó por la caja.
+    deudas: [
+      { id: 1, dir: 'favor', q: 'Mateo Quiroga', g: 9, n: 'Préstamo para transporte', v: 60000, f: iso(-25), ven: iso(8), caja: 1, m: 'Efectivo', pag: [{ v: 20000, f: iso(-4), m: 'Efectivo' }] },
+      { id: 2, dir: 'contra', q: 'Tienda de audio', g: 0, n: 'Audífonos a cuotas', v: 300000, f: iso(-40), ven: iso(4), caja: 0, m: '', pag: [{ v: 150000, f: iso(-26), m: 'Transferencia', o: 'Compañía', dev: 0 }] },
+    ],
+  };
+}
 function semilla() {
   const T = ['pista', 'voz', 'mez', 'mas'], C = armarCancion;
   return {
@@ -83,25 +128,25 @@ function semilla() {
       { id: 1, n: 'Luz de enero', tipo: 'Sencillo', de: 'Estudio', asume: 'Cliente', cli: 1, art: 'Marea', precio: 1200000, regalos: [['voz', 240000]], motivo: '', due: iso(12), col: [[10, 'Coros']],
         can: [aLaVez(C(11, 'Luz de enero', T, 'full', 0, { st: 'proc' }), 'voz', 'pista', 'proc')],
         abonos: [{ id: 1, v: 360000, f: iso(-9), m: 'Nequi', r: 'DEI-2026-0016' }],
-        pagos: [{ w: 2, v: 250000, p: 125000 }], gastos: [],
+        pagos: [{ w: 2, v: 250000, p: 125000, hs: [{ v: 125000, f: iso(-8), m: 'Transferencia', o: 'Compañía' }] }], gastos: [],
         docs: [['Contrato', 'Contrato de producción', '', iso(-10)]], trab: [['Letra y referencia', '', iso(-9)]] },
       { id: 2, n: 'Norte propio', tipo: 'EP', de: 'Sello', asume: 'Disquera', cli: 4, art: 'Sao', precio: 0, motivo: '', due: iso(38), col: [[9, 'Artista invitado']],
         can: [C(21, 'Mapa', T, 'full', 4, { st: 'proc' }, { mez: [['Primera mezcla', iso(-14), false], ['Voz más adelante', iso(-11), true]] }), C(22, 'Quinto piso', T, 'full', 0, { st: 'aprobar' }), C(23, 'Tarde o nunca', T, 'full', 0, { st: 'proc' }), C(24, 'Norte propio', T, 'full')],
-        abonos: [], pagos: [{ w: 2, v: 900000, p: 450000 }], gastos: [['Transporte de equipos', 100000, 'Compañía', iso(-20)]],
+        abonos: [], pagos: [{ w: 2, v: 900000, p: 450000, hs: [{ v: 225000, f: iso(-29), m: 'Transferencia', o: 'Compañía', c: 21 }, { v: 225000, f: iso(-21), m: 'Transferencia', o: 'Compañía', c: 22 }] }], gastos: [['Transporte de equipos', 100000, 'Compañía', iso(-20)], ['Coros invitados', 80000, 'Compañía', iso(-13), 0, 'Efectivo', 21]],
         docs: [['Contrato', 'Acuerdo con el artista', '', iso(-30)]], trab: [['Guías de voz', '', iso(-18)]] },
       { id: 3, n: 'Cobertizo', tipo: 'Pieza comercial', de: 'Estudio', asume: 'Cliente', cli: 3, art: 'Bruma', precio: 480000, motivo: '', due: iso(-3), col: [], uso: 'Radio local, 30 segundos',
         can: [C(31, 'Cobertizo', ['comp', 'pista', 'voz', 'mez'], 'pieza', 2, { st: 'proc' })],
-        abonos: [{ id: 2, v: 240000, f: iso(-16), m: 'Transferencia', r: 'DEI-2026-0014' }], pagos: [{ w: 2, v: 90000, p: 90000 }], gastos: [],
+        abonos: [{ id: 2, v: 240000, f: iso(-16), m: 'Transferencia', r: 'DEI-2026-0014' }], pagos: [{ w: 2, v: 90000, p: 90000, hs: [{ v: 45000, f: iso(-15), m: 'Transferencia', o: 'Compañía' }, { v: 45000, f: iso(-6), m: 'Efectivo', o: 'Compañía' }] }], gastos: [],
         docs: [['Factura', 'Factura del anticipo', '', iso(-16)]], trab: [] },
       { id: 4, n: 'Nadie contesta', tipo: 'Sencillo', de: 'Estudio', asume: 'Cliente', cli: 2, art: 'Cifu', precio: 950000, motivo: 'Rebaja', due: iso(20), col: [[11, 'Coproductor']],
         can: [C(41, 'Nadie contesta', ['pista', 'inst', 'voz', 'mez', 'mas'], 'full', 0, { st: 'espera', esp: 'Voz guía' })],
         abonos: [], pagos: [{ w: 2, v: 250000, p: 0 }, { w: 3, v: 120000, p: 0 }], gastos: [], docs: [], trab: [] },
       { id: 5, n: 'Volver temprano', tipo: 'Sencillo', de: 'Estudio', asume: 'Propio', cli: 0, art: PROPIO, precio: 0, motivo: '', due: iso(25), col: [],
         can: [C(51, 'Volver temprano', T, 'full', 2, { st: 'proc' }, { mez: [['Primera mezcla', iso(-2), false]] })],
-        abonos: [], pagos: [{ w: 2, v: 150000, p: 150000 }], gastos: [['Fotografía de portada', 50000, 'Compañía', iso(-5)]], docs: [], trab: [] },
+        abonos: [], pagos: [{ w: 2, v: 150000, p: 150000, hs: [{ v: 75000, f: iso(-33), m: 'Transferencia', o: 'Mi bolsillo' }, { v: 75000, f: iso(-10), m: 'Transferencia', o: 'Mi bolsillo' }] }], gastos: [['Fotografía de portada', 50000, 'Compañía', iso(-5)]], docs: [], trab: [] },
       { id: 6, n: 'Ciudad en pausa', tipo: 'Álbum', de: 'Sello', asume: 'Propio', cli: 0, art: PROPIO, precio: 0, motivo: '', due: iso(90), col: [[9, 'Compositor']],
         can: [C(61, 'Semáforo', ['comp', ...T], 'full', 3, { st: 'espera', esp: 'Grabar los coros' }), C(62, 'Balcón', ['comp', ...T], 'full', 1, { st: 'proc' }), C(63, 'Última ruta', ['comp', ...T], 'full', 1), C(64, 'Domingo', ['comp', ...T], 'full', 0, { st: 'proc' }), C(65, 'Luces afuera', ['comp', ...T], 'full')],
-        abonos: [], pagos: [{ w: 2, v: 750000, p: 200000 }], gastos: [['Cuerdas y baquetas', 85000, 'Mi bolsillo', iso(-12)]], docs: [], trab: [] },
+        abonos: [], pagos: [{ w: 2, v: 750000, p: 200000, hs: [{ v: 200000, f: iso(-48), m: 'Transferencia', o: 'Mi bolsillo', c: 61 }] }], gastos: [['Cuerdas y baquetas', 85000, 'Mi bolsillo', iso(-12)]], docs: [], trab: [] },
       { id: 7, n: 'Para el grado', tipo: 'Sencillo', de: 'Estudio', asume: 'Cortesía', cli: 8, art: 'Lucía Herrán', precio: 0, motivo: '', due: iso(30), col: [],
         can: [C(71, 'Para el grado', T, 'full')], abonos: [], pagos: [], gastos: [], docs: [], trab: [] },
       { id: 8, n: 'Función final', tipo: 'Sencillo', de: 'Estudio', asume: 'Cliente', cli: 5, art: 'Valentina Páez', precio: 420000, motivo: '', due: iso(-6), col: [[10, 'Coros']],

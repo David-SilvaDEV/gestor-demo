@@ -7,14 +7,14 @@ const ESTADOS = {
   nuevo: ['Nuevo', O + '<path d="M12 8v8M8 12h8"/>'],
   sello: ['Sello', O + '<circle cx="12" cy="12" r="2.500"/>'],
 };
-const LINEAS = ['Todo', 'Estudio', 'Sello'], TABS = ['Resumen', 'Proyectos', 'Historial', 'Contactos'];
+const LINEAS = ['Todo', 'Estudio', 'Sello'], TABS = ['Resumen', 'Proyectos', 'Pagos', 'Historial', 'Contactos'];
 const LISTAS = { Clientes: 'cli', Prospectos: 'pro', Colaboradores: 'col' }, UNO = { cli: 'Cliente', pro: 'Prospecto', col: 'Colaborador' };
 const EVALUA = ['Excelente', 'Bueno', 'Regular', 'Muy difícil'], MEDIOS = ['WhatsApp', 'Llamada', 'Instagram', 'Correo', 'Reunión', 'Otro'];
 
 /* Reglas: los proyectos no se copian en la ficha, se buscan en S.pro. */
 const suyos = g => S.pro.filter(p => p.cli === g.id), ayuda = g => S.pro.filter(p => p.cli !== g.id && p.col.some(c => c[0] === g.id));
 const abiertos = l => l.filter(p => estPro(p) !== 'ok').length;
-const debe = g => suma(suyos(g).filter(cobra), saldo);
+const debe = g => suma(suyos(g).filter(cobra), saldo) + suma(deudasDe(g), saldoD);
 const enLinea = g => U.linea === 'Todo' || suyos(g).some(p => p.de === U.linea) || g.ant.some(a => a[1] === U.linea) || (U.linea === 'Estudio' && !suyos(g).length && !g.ant.length);
 const hace = f => {
   const [y, m, d] = f.split('-'), n = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(y, m - 1, d)) / DIA);
@@ -82,10 +82,11 @@ function ficha() {
   const pro = (p, papel) => { const e = estPro(p); return `<li><button class="deper tinte c-${e}" data-a="abrir" data-x="${p.id}"><b>${esc(p.n)}</b>${svg(I.der)}<span class="est c-${e}">${ico(e)}${esc(frasePro(p))}</span>${barra(pct(p.can), e)}${papel ? `<span class="suave">${esc(papel)}</span>` : pago(p)}</button></li>`; };
   const T = {
     Resumen: () => `<div class="dos"><div><h2>Datos</h2>${dl([['Nombre', g.n], ['Teléfono', g.tel], ['Correo', g.mail], ['Instagram', g.ig], ['Ciudad', g.ciudad]])}</div>
-      <div><h2>Relación con Deities</h2>${dl([['Listas', Object.keys(UNO).filter(k => g[k]).map(k => UNO[k]).join(', ')], ['Proyectos activos', String(abiertos(l))], ['Debe', d ? plata(d) : 'Nada'], ...(reg ? [['Cortesías recibidas', plata(reg)]] : []), ...(g.cli ? [['Evaluación', g.ev || 'Sin evaluar']] : []), ['Próxima cita', sesDeGente(g) ? `${mayus(cuando(sesDeGente(g).f))}, ${hora(sesDeGente(g).a)}` : 'Ninguna'], ['Último contacto', ultimo(g)]])}</div></div>${g.col && r.califica ? `<section><div class="sub"><h2>Como colaborador</h2>${r.aprueba ? b('dlg', `calificar|${g.id}`, 'Calificar') : ''}<p>Solo lo ven el dueño y el administrativo.</p></div>${g.cal.length ? `<ul class="lista">${g.cal.map(c => `<li>${estrella(c.v)}<span class="der suave">${hace(c.f)}</span><span class="ancho">${esc(c.p ? P(c.p)?.n || 'Proyecto anterior' : 'General')}</span>${c.t ? `<span class="suave ancho">${esc(c.t)}</span>` : ''}</li>`).join('')}</ul>` : nada('Todavía no tiene calificaciones.')}</section>` : ''}`,
+      <div><h2>Relación con Deities</h2>${dl([['Listas', Object.keys(UNO).filter(k => g[k]).map(k => UNO[k]).join(', ')], ['Proyectos activos', String(abiertos(l))], ['Debe', d ? plata(d) : 'Nada'], ...(reg ? [['Cortesías recibidas', plata(reg)]] : []), ...(g.cli ? [['Evaluación', g.ev || 'Sin evaluar']] : []), ['Próxima cita', sesDeGente(g) ? `${mayus(cuando(sesDeGente(g).f))}, ${hora(sesDeGente(g).a)}` : 'Ninguna'], ['Último contacto', ultimo(g)], ...(llegoPor(g) ? [['Llegó por', llegoPor(g)]] : [])])}</div></div>${g.col && r.califica ? `<section><div class="sub"><h2>Como colaborador</h2>${r.aprueba ? b('dlg', `calificar|${g.id}`, 'Calificar') : ''}<p>Solo lo ven el dueño y el administrativo.</p></div>${g.cal.length ? `<ul class="lista">${g.cal.map(c => `<li>${estrella(c.v)}<span class="der suave">${hace(c.f)}</span><span class="ancho">${esc(c.p ? P(c.p)?.n || 'Proyecto anterior' : 'General')}</span>${c.t ? `<span class="suave ancho">${esc(c.t)}</span>` : ''}</li>`).join('')}</ul>` : nada('Todavía no tiene calificaciones.')}</section>` : ''}`,
     Proyectos: () => `<section><div class="sub"><h2>${l.length ? cuenta(l.length, 'proyecto', 'proyectos') : 'Proyectos'}</h2>${r.crea ? b('nuevo', g.id, svg(I.mas) + 'Nuevo proyecto', 'btn ch lleno') : ''}</div>${l.length ? `<ul class="lista">${l.map(p => pro(p)).join('')}</ul>` : nada('Todavía no tiene proyectos propios en el gestor.')}</section>
       ${a.length ? `<section><div class="sub"><h2>Colabora en</h2></div><ul class="lista">${a.map(p => pro(p, p.col.find(c => c[0] === g.id)[1])).join('')}</ul></section>` : ''}
       ${g.ant.length ? `<section><div class="sub"><h2>Antes del gestor</h2></div><ul class="lista">${g.ant.map(x => `<li><b>${esc(x[0])}</b><span class="der">${x[2]}</span><span class="suave">${x[1]}</span><span class="der suave">${hace(x[3])}</span></li>`).join('')}</ul></section>` : ''}`,
+    Pagos: () => pagosCliente(g),
     Historial: () => `<section><div class="sub"><h2>Lo que ha pasado</h2></div>${g.h.length ? `<ul class="lista">${g.h.map(h => `<li><b>${esc(h[1])}</b><span class="der suave">${hace(h[0])}</span><span>${esc(h[2])}</span><span class="der suave">${h[3]}</span></li>`).join('')}</ul>` : nada('Todavía no hay nada anotado.')}</section>`,
     Contactos: () => `<section><div class="sub"><h2>Personas relacionadas</h2>${b('dlg', `contacto|${g.id}`, 'Agregar contacto')}</div>${g.k.length ? `<ul class="lista">${g.k.map(k => `<li><b>${esc(k[0])}</b><span class="der">${esc(k[1])}</span><span class="suave">${esc(k[2]) || 'Sin teléfono'}</span></li>`).join('')}</ul>` : nada('Agrega aquí a su mánager, abogado o quien lo represente.')}</section>`,
   };
