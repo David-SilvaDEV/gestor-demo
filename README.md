@@ -13,6 +13,7 @@ Verla: https://david-silvadev.github.io/gestor-demo/
 - `canciones.js`: servicios, precio y pagos de cada canción de un EP o álbum.
 - `trabajadores.js`: equipo, roles, permisos, áreas, mánagers con sus artistas y estrellas de rendimiento. Los permisos solo se simulan con "Ver como": sin servidor no protegen nada.
 - `contratos.js`: plantillas y contratos que un mánager sube y el dueño aprueba.
+- `productor.js`: proyectos que crea un productor con sus fases y sin precios, y el historial propio en PDF.
 - `estilo.css`: apariencia.
 
 Al publicar, sube el número `?v=` en `index.html`.
