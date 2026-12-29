@@ -9,6 +9,7 @@ Verla: https://david-silvadev.github.io/gestor-demo/
 - `clientes.js`: Clientes, Prospectos y Colaboradores. Una sola ficha por persona.
 - `calendario.js`: sesiones, reuniones, espacios abiertos, compromisos y días cerrados.
 - `finanzas.js`: caja, cobros, pagos, gastos, historial, servicios y precios, y el recibo con código.
+- `entregas.js`: entrega de cada canción, mezclas, constancias, documentos, audios, tonalidad y portada, todo dentro de Proyectos.
 - `estilo.css`: apariencia.
 
 Al publicar, sube el número `?v=` en `index.html`.

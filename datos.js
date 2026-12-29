@@ -23,6 +23,8 @@ const ENTREGA = {
   pieza: ['Pieza en WAV', 'Pieza en MP3'],
   otro: ['Archivo final'],
 };
+// Portadas de ejemplo, dibujadas con dos colores.
+const PORTADA = (a, z) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="${a}"/><circle cx="50" cy="62" r="24" fill="${z}"/><path d="M0 66h100v34H0z" fill="${a}"/><path d="M22 74h56M30 82h40M38 90h24" stroke="${z}" stroke-width="2.500"/></svg>`);
 // Qué puede hacer cada rol. "propias" = solo ve las fases que tiene asignadas.
 const ROLES = {
   dueno: { n: 'Dueño', dinero: 1, docs: 1, contactos: 1, aprueba: 1, caja: 1, califica: 1, agenda: 1, espacios: 1, crea: 1, asigna: 1, precio: 1 },
@@ -47,7 +49,7 @@ function armarCancion(id, n, claves, lista, hechas = 0, actual, extra = {}) {
   f.forEach((x, i) => { if (i < hechas) x.st = 'ok'; });
   if (actual && f[hechas]) Object.assign(f[hechas], actual);
   const L = ENTREGA[lista];
-  return { id, n, f, ent: L.map(t => [t, hechas >= f.length]), mez: [], due: '', ...extra };
+  return { id, n, f, ent: L.map(t => [t, hechas >= f.length, '', hechas >= f.length ? 1 : 0]), mez: [], aud: [], cons: [], ton: '', bpm: 0, due: '', ...extra };
 }
 // Las fases que crea el dueño llevan su lugar en la cuarta casilla: antes de la mezcla o al final.
 const ordenFases = () => { const l = Object.keys(FASES), nueva = p => l.filter(k => FASES[k][3] === p); return l.filter(k => !FASES[k][3]).flatMap(k => k === 'mez' ? [...nueva('antes'), k] : k === 'ent' ? [...nueva('final'), k] : [k]); };
@@ -108,7 +110,7 @@ function semilla() {
     // Una sola ficha por persona. cli, pro y col dicen en qué listas aparece.
     gente: [
       persona0(1, 'Mariana Solano Ruiz', 'Marea', 'Cantante', { cli: 1, e: 'activo', ev: 'Excelente', tel: '300 000 0001', mail: 'marea@ejemplo.com', ig: '@marea.ejemplo', ciudad: 'Medellín',
-        h: [[iso(-1), 'WhatsApp', 'Pidió subir un poco la voz en el segundo tema.', 'Inició el cliente'], [iso(-8), 'Reunión', 'Escuchamos referencias en el estudio.', 'Inició Deities'], [iso(-9), 'Pago', 'Abonó $360.000 a Luz de enero.', 'Automático'], [iso(-10), 'Cortesía', 'Voces de Luz de enero, por $240.000.', 'Automático'], [iso(-10), 'Proyecto', 'Se creó Luz de enero.', 'Automático']],
+        h: [[iso(-1), 'WhatsApp', 'Pidió subir un poco la voz en el segundo tema.', 'Inició el cliente'], [iso(-8), 'Reunión', 'Escuchamos referencias en el estudio.', 'Inició Deities'], [iso(-9), 'Pago', 'Abonó $360.000 a Luz de enero.', 'Automático'], [iso(-10), 'Cortesía', 'Voces de Luz de enero, por $240.000.', 'Automático'], [iso(-10), 'Proyecto', 'Se creó Luz de enero.', 'Automático'], [iso(-12), 'Pago', 'Abonó $475.000 a Mar adentro.', 'Automático']],
         k: [['Laura Peña', 'Mánager', '300 000 0009']], ant: [['Voces para demo', 'Estudio', 'Terminado', iso(-87)]] }),
       persona0(2, 'Andrés Cifuentes', 'Cifu', 'Cantante', { cli: 1, e: 'reactivar', ev: 'Bueno', tel: '300 000 0002', ig: '@cifu.ejemplo',
         h: [[iso(-34), 'Llamada', 'Quedó de enviar la voz guía.', 'Inició Deities'], [iso(-35), 'Proyecto', 'Se creó Nadie contesta.', 'Automático']], ant: [['Grabación de guitarras', 'Estudio', 'Terminado', iso(-60)]] }),
@@ -125,13 +127,13 @@ function semilla() {
       persona0(11, 'Iván Tello', 'Telúrico', 'Productor', { col: 1, tel: '300 000 0013' }),
     ],
     pro: [
-      { id: 1, n: 'Luz de enero', tipo: 'Sencillo', de: 'Estudio', asume: 'Cliente', cli: 1, art: 'Marea', precio: 1200000, regalos: [['voz', 240000]], motivo: '', due: iso(12), col: [[10, 'Coros']],
-        can: [aLaVez(C(11, 'Luz de enero', T, 'full', 0, { st: 'proc' }), 'voz', 'pista', 'proc')],
+      { id: 1, n: 'Luz de enero', tipo: 'Sencillo', de: 'Estudio', asume: 'Cliente', cli: 1, art: 'Marea', precio: 1200000, regalos: [['voz', 240000]], motivo: '', due: iso(12), por: PORTADA('#3a2a5c', '#e8a15a'), col: [[10, 'Coros']],
+        can: [aLaVez(C(11, 'Luz de enero', T, 'full', 0, { st: 'proc' }, { ton: 'Re menor', bpm: 92, aud: [{ id: 1, k: 'pista', n: 'Pista, primera idea', u: '', f: iso(-3), w: 2 }, { id: 2, k: 'voz', n: 'Voz guía', u: '', f: iso(-9), w: 1 }] }), 'voz', 'pista', 'proc')],
         abonos: [{ id: 1, v: 360000, f: iso(-9), m: 'Nequi', r: 'DEI-2026-0016' }],
         pagos: [{ w: 2, v: 250000, p: 125000, hs: [{ v: 125000, f: iso(-8), m: 'Transferencia', o: 'Compañía' }] }], gastos: [],
         docs: [['Contrato', 'Contrato de producción', '', iso(-10)]], trab: [['Letra y referencia', '', iso(-9)]] },
-      { id: 2, n: 'Norte propio', tipo: 'EP', de: 'Sello', asume: 'Disquera', cli: 4, art: 'Sao', precio: 0, motivo: '', due: iso(38), col: [[9, 'Artista invitado']],
-        can: [C(21, 'Mapa', T, 'full', 4, { st: 'proc' }, { mez: [['Primera mezcla', iso(-14), false], ['Voz más adelante', iso(-11), true]] }), C(22, 'Quinto piso', T, 'full', 0, { st: 'aprobar' }), C(23, 'Tarde o nunca', T, 'full', 0, { st: 'proc' }), C(24, 'Norte propio', T, 'full')],
+      { id: 2, n: 'Norte propio', tipo: 'EP', de: 'Sello', asume: 'Disquera', cli: 4, art: 'Sao', precio: 0, motivo: '', due: iso(38), por: PORTADA('#12403f', '#d9c48f'), col: [[9, 'Artista invitado']],
+        can: [C(21, 'Mapa', T, 'full', 4, { st: 'proc' }, { mez: [['Primera mezcla', iso(-14), false], ['Voz más adelante', iso(-11), true]], ton: 'La menor', bpm: 104, ent: ENTREGA.full.map((t, i) => [t, i < 3, '', 0]) }), C(22, 'Quinto piso', T, 'full', 0, { st: 'aprobar' }), C(23, 'Tarde o nunca', T, 'full', 0, { st: 'proc' }), C(24, 'Norte propio', T, 'full')],
         abonos: [], pagos: [{ w: 2, v: 900000, p: 450000, hs: [{ v: 225000, f: iso(-29), m: 'Transferencia', o: 'Compañía', c: 21 }, { v: 225000, f: iso(-21), m: 'Transferencia', o: 'Compañía', c: 22 }] }], gastos: [['Transporte de equipos', 100000, 'Compañía', iso(-20)], ['Coros invitados', 80000, 'Compañía', iso(-13), 0, 'Efectivo', 21]],
         docs: [['Contrato', 'Acuerdo con el artista', '', iso(-30)]], trab: [['Guías de voz', '', iso(-18)]] },
       { id: 3, n: 'Cobertizo', tipo: 'Pieza comercial', de: 'Estudio', asume: 'Cliente', cli: 3, art: 'Bruma', precio: 480000, motivo: '', due: iso(-3), col: [], uso: 'Radio local, 30 segundos',
@@ -150,8 +152,11 @@ function semilla() {
       { id: 7, n: 'Para el grado', tipo: 'Sencillo', de: 'Estudio', asume: 'Cortesía', cli: 8, art: 'Lucía Herrán', precio: 0, motivo: '', due: iso(30), col: [],
         can: [C(71, 'Para el grado', T, 'full')], abonos: [], pagos: [], gastos: [], docs: [], trab: [] },
       { id: 8, n: 'Función final', tipo: 'Sencillo', de: 'Estudio', asume: 'Cliente', cli: 5, art: 'Valentina Páez', precio: 420000, motivo: '', due: iso(-6), col: [[10, 'Coros']],
-        can: [C(81, 'Función final', ['mez', 'mas'], 'mezcla', 3, null, { mez: [['Primera mezcla', iso(-15), false], ['Menos reverberación', iso(-12), true]] })],
+        can: [C(81, 'Función final', ['mez', 'mas'], 'mezcla', 3, null, { mez: [['Primera mezcla', iso(-15), false], ['Menos reverberación', iso(-12), true]], ton: 'Sol mayor', bpm: 78, cons: [{ f: iso(-9), a: 'Valentina Páez', m: 'WhatsApp', u: '', debe: 0, l: ENTREGA.mezcla.map(t => [t, '']) }] })],
         abonos: [{ id: 3, v: 420000, f: iso(-18), m: 'Efectivo', r: 'DEI-2026-0013' }], pagos: [], gastos: [], docs: [['Factura', 'Recibo del pago completo', '', iso(-18)]], trab: [] },
+      { id: 9, n: 'Mar adentro', tipo: 'Sencillo', de: 'Estudio', asume: 'Cliente', cli: 1, art: 'Marea', precio: 950000, regalos: [], motivo: '', due: iso(3), por: PORTADA('#0e2f4f', '#7fc4c9'), col: [],
+        can: [C(91, 'Mar adentro', ['voz', 'mez', 'mas'], 'mezcla', 3, null, { mez: [['Primera mezcla', iso(-7), false], ['Más peso abajo', iso(-5), false], ['Coros más atrás', iso(-4), false], ['Voz un poco más clara', iso(-2), true]], ton: 'Fa# menor', bpm: 120, ent: ENTREGA.mezcla.map((t, i) => [t, i < 3, '', 0]) })],
+        abonos: [{ id: 4, v: 475000, f: iso(-12), m: 'Transferencia', r: 'DEI-2026-0015' }], pagos: [], gastos: [], docs: [['Contrato', 'Acuerdo de grabación', '', iso(-13)]], trab: [['Letra', '', iso(-13)]] },
     ],
   };
 }

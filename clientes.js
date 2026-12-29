@@ -40,7 +40,9 @@ const elegirCol = id => {
 };
 
 /* Piezas */
-const foto = g => `<span class="foto" aria-hidden="true">${esc(nom(g)[0].toUpperCase())}</span>`;
+const foto = g => `<span class="foto" aria-hidden="true">${g.por ? `<img src="${esc(g.por)}" alt="">` : esc(nom(g)[0].toUpperCase())}</span>`;
+const CAMARA = '<path d="M4 8.500h3.500L9 6h6l1.500 2.500H20V19H4z"/><circle cx="12" cy="13.500" r="3"/>';
+const fotoE = g => R().crea ? `<button class="confoto" data-a="${g.por ? 'verportada' : 'portada'}" data-x="g|${g.id}" aria-label="${g.por ? 'Cambiar' : 'Agregar'} foto de ${esc(nom(g))}">${foto(g)}<span>${svg(CAMARA)}</span></button>` : foto(g);
 const estG = g => g.cli ? `<span class="est e-${g.e}">${svg(ESTADOS[g.e][1])}${ESTADOS[g.e][0]}</span>` : `<span class="etq">${UNO[g.pro ? 'pro' : 'col']}</span>`;
 const pasos = g => !R().crea ? '' : g.cli ? '' : (g.pro ? '' : b('pasar', `${g.id}|pro`, 'Pasar a prospectos')) + b('pasar', `${g.id}|cli`, 'Pasar a clientes');
 const falta = t => `<span class="falta">${t}</span>`;
@@ -90,7 +92,7 @@ function ficha() {
     Historial: () => `<section><div class="sub"><h2>Lo que ha pasado</h2></div>${g.h.length ? `<ul class="lista">${g.h.map(h => `<li><b>${esc(h[1])}</b><span class="der suave">${hace(h[0])}</span><span>${esc(h[2])}</span><span class="der suave">${h[3]}</span></li>`).join('')}</ul>` : nada('Todavía no hay nada anotado.')}</section>`,
     Contactos: () => `<section><div class="sub"><h2>Personas relacionadas</h2>${b('dlg', `contacto|${g.id}`, 'Agregar contacto')}</div>${g.k.length ? `<ul class="lista">${g.k.map(k => `<li><b>${esc(k[0])}</b><span class="der">${esc(k[1])}</span><span class="suave">${esc(k[2]) || 'Sin teléfono'}</span></li>`).join('')}</ul>` : nada('Agrega aquí a su mánager, abogado o quien lo represente.')}</section>`,
   };
-  return cabeza() + `<div class="ficha"><div class="portada">${foto(g)}<div class="txt"><h1>${esc(nom(g))}</h1><div class="datos">${estG(g)}<span class="suave">${esc(g.a ? `${g.n}, ${g.d.toLowerCase()}` : g.d)}</span></div></div>
+  return cabeza() + `<div class="ficha"><div class="portada">${fotoE(g)}<div class="txt"><h1>${esc(nom(g))}</h1><div class="datos">${estG(g)}<span class="suave">${esc(g.a ? `${g.n}, ${g.d.toLowerCase()}` : g.d)}</span></div></div>
     <div class="acciones">${b('dlg', `anotar|${g.id}`, 'Anotar comunicación', 'btn lleno')}${b('dlg', `editar|${g.id}`, 'Editar', 'btn hueco')}${r.agenda ? b('dlg', `reunion|${g.id}`, 'Agendar reunión', 'btn hueco') : ''}${pasos(g)}</div></div>
     ${seg('tabs', TABS, t, 'ptab', 'Secciones de la ficha')}<div class="hoja">${T[t]()}</div></div>`;
 }
