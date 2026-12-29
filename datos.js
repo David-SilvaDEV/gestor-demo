@@ -14,12 +14,13 @@ const LUGARES = ['Estudio', 'Estación del productor', 'Otro lugar'];
 // k = fases que agrega, v = lo que paga el cliente, c = lo que le cuesta al estudio. Un paquete lleva "de" en vez de k: es un precio especial por varios juntos.
 const SERVICIOS = () => [
   { id: 'comp', n: 'Composición', k: ['comp'], v: 250000, c: 0 }, { id: 'arr', n: 'Arreglos', k: ['arr'], v: 200000, c: 120000 }, { id: 'pista', n: 'Pista', k: ['pista'], v: 600000, c: 250000 },
-  { id: 'inst', n: 'Grabación de instrumentos', k: ['inst'], v: 180000, c: 120000 }, { id: 'voz', n: 'Grabación de voces', k: ['voz'], v: 240000, c: 0 }, { id: 'mm', n: 'Mezcla y mastering', k: ['mez', 'mas'], v: 420000, c: 0 },
-  { id: 'full', n: 'Producción completa', de: ['pista', 'voz', 'mm'], v: 1200000 },
+  { id: 'inst', n: 'Grabación de instrumentos', k: ['inst'], v: 180000, c: 120000 }, { id: 'voz', n: 'Grabación de voces', k: ['voz'], v: 240000, c: 0 }, { id: 'mez', n: 'Mezcla', k: ['mez'], v: 300000, c: 0 }, { id: 'mas', n: 'Máster', k: ['mas'], v: 160000, c: 0 },
+  { id: 'mm', n: 'Mezcla y máster', de: ['mez', 'mas'], v: 420000 }, { id: 'full', n: 'Producción completa', de: ['pista', 'voz', 'mez', 'mas'], v: 1200000 },
 ];
 const ENTREGA = {
   full: ['Canción en WAV', 'Canción en MP3', 'Instrumental en WAV', 'Instrumental en MP3', 'Versión solo con coros', 'Versión con la voz principal bajita', 'Versión para YouTube', 'Versión para Spotify'],
   mezcla: ['Canción en WAV', 'Canción en MP3', 'Versión para YouTube', 'Versión para Spotify'],
+  pista: ['Pista en WAV', 'Pista en MP3'],
   pieza: ['Pieza en WAV', 'Pieza en MP3'],
   otro: ['Archivo final'],
 };
@@ -95,7 +96,7 @@ function semillaFin() {
 function semilla() {
   const T = ['pista', 'voz', 'mez', 'mas'], C = armarCancion;
   return {
-    v: 1, n: 100, rec: 19,
+    v: 1, n: 120, rec: 19,
     agenda: [
       { id: 91, tipo: 'sesion', p: 1, c: 11, k: 'voz', t: '', f: iso(), a: 900, z: 1080, lug: 'Estudio', w: [1], conf: 1 },
       { id: 92, tipo: 'sesion', p: 1, c: 11, k: 'pista', t: '', f: iso(), a: 900, z: 1140, lug: 'Estación del productor', w: [2], conf: 1 },
@@ -157,6 +158,10 @@ function semilla() {
       { id: 9, n: 'Mar adentro', tipo: 'Sencillo', de: 'Estudio', asume: 'Cliente', cli: 1, art: 'Marea', precio: 950000, regalos: [], motivo: '', due: iso(3), por: PORTADA('#0e2f4f', '#7fc4c9'), col: [],
         can: [C(91, 'Mar adentro', ['voz', 'mez', 'mas'], 'mezcla', 3, null, { mez: [['Primera mezcla', iso(-7), false], ['Más peso abajo', iso(-5), false], ['Coros más atrás', iso(-4), false], ['Voz un poco más clara', iso(-2), true]], ton: 'Fa# menor', bpm: 120, ent: ENTREGA.mezcla.map((t, i) => [t, i < 3, '', 0]) })],
         abonos: [{ id: 4, v: 475000, f: iso(-12), m: 'Transferencia', r: 'DEI-2026-0015' }], pagos: [], gastos: [], docs: [['Contrato', 'Acuerdo de grabación', '', iso(-13)]], trab: [['Letra', '', iso(-13)]] },
+      // EP con servicios distintos en cada canción. v = precio de la canción; el c de un abono dice a cuál va.
+      { id: 10, n: 'Cuatro esquinas', tipo: 'EP', de: 'Estudio', asume: 'Cliente', cli: 5, art: 'Valentina Páez', precio: 2680000, regalos: [], motivo: '', due: iso(26), por: PORTADA('#4a1f2b', '#e3b7a0'), col: [],
+        can: [C(101, 'Esquina azul', ['pista'], 'pista', 1, null, { v: 600000, ton: 'Do mayor', bpm: 100, ent: ENTREGA.pista.map(t => [t, true, '', 0]) }), C(102, 'Paso de cebra', ['mez'], 'mezcla', 0, { st: 'proc' }, { v: 300000 }), C(103, 'Farol', ['mas'], 'mezcla', 1, null, { v: 160000, ent: ENTREGA.mezcla.map((t, i) => [t, i < 2, '', 0]) }), C(104, 'Media cuadra', ['mez', 'mas'], 'mezcla', 0, null, { v: 420000 }), C(105, 'Cuatro esquinas', T, 'full', 0, { st: 'proc' }, { v: 1200000 })],
+        abonos: [{ id: 5, v: 600000, f: iso(-7), m: 'Transferencia', r: 'DEI-2026-0017', c: 101 }, { id: 6, v: 300000, f: iso(-4), m: 'Nequi', r: 'DEI-2026-0018' }], pagos: [{ w: 2, v: 500000, p: 250000, hs: [{ v: 250000, f: iso(-6), m: 'Transferencia', o: 'Compañía', c: 101 }] }], gastos: [], docs: [['Contrato', 'Acuerdo del EP', '', iso(-8)]], trab: [] },
     ],
   };
 }
