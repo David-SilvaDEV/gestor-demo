@@ -45,10 +45,11 @@ const MODULOS = [
   ['administrativo', 'Administrativo', '<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/>', 'Documentos de la empresa y autorizaciones.'],
 ];
 MODULOS.splice(2, 0, ['calendario', 'Calendario', '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8.500 3v4M15.500 3v4"/>', 'Sesiones, espacios abiertos y días cerrados.']);
-const LISTOS = ['clientes', 'proyectos', 'calendario', 'finanzas'];
+MODULOS.splice(4, 0, ['contratos', 'Contratos', '<path d="M7 3h7l5 5v13H7zM14 3v5h5"/><path d="M10 17c1.500-3 2.500-3 3 0 .800-1.500 1.500-1.500 3-.500"/>', 'Plantillas y contratos por aprobar.']);
+const LISTOS = ['clientes', 'proyectos', 'calendario', 'finanzas', 'contratos', 'trabajadores'];
 const ASUME = ['Cliente', 'Disquera', 'Propio', 'Cortesía'], CLAVE = 'deities-gestor-1';
 
-let S, U = { vista: 'inicio', sel: 0, per: 0, ptab: 'Resumen', cq: '', linea: 'Todo', estado: 'todos', tab: 'Avance', yo: 1, abre: {}, can: 0, q: '', est: '', pago: '', asume: 'Todos', lista: 'Clientes', ftab: 'Resumen', fmes: '', fq: '', cv: 'Semana', dia: '' };
+let S, U = { vista: 'inicio', sel: 0, per: 0, ptab: 'Resumen', cq: '', linea: 'Todo', estado: 'todos', tab: 'Avance', yo: 1, abre: {}, can: 0, q: '', est: '', pago: '', asume: 'Todos', lista: 'Clientes', tra: 0, ttab: 'Resumen', tl: 'Equipo', trol: 'todos', ftab: 'Resumen', fmes: '', fq: '', cv: 'Semana', dia: '' };
 const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch {} };
 
 // Completa lo que falte, también en datos guardados antes de que existieran la cortesía por partes y las fases a la vez.
@@ -75,16 +76,22 @@ function aServicios(s) {
 }
 const completar = s => { s.agenda = s.agenda || []; s.nopro = s.nopro || []; s.gente.forEach(g => { g.cal = g.cal || []; }); s.pro.forEach(p => { p.regalos = p.regalos || []; p.can.forEach(c => { const e = c.f.find(f => f.k === 'ent')?.st === 'ok'; c.aud = c.aud || []; c.cons = c.cons || []; c.ent.forEach(x => { x[2] = x[2] || ''; x[3] = x[3] ?? (e && x[1] ? 1 : 0); }); }); p.can.forEach(c => c.f.forEach(f => { f.lug = f.lug ?? FASES[f.k]?.[2] ?? ''; f.con = f.con || ''; }));
   p.pagos.forEach(x => { x.hs = x.hs || (x.p ? [{ v: x.p, f: x.f || p.abonos[0]?.f || iso(-20), m: 'Transferencia', o: 'Compañía' }] : []); }); });
-  s.serv = s.serv || SERVICIOS(); s.fasesx = s.fasesx || {}; s.fin = s.fin || semillaFin(); s.equipox = s.equipox || []; EQUIPO.splice(0, EQUIPO.length, ...EQUIPO0, ...s.equipox); Object.assign(FASES, s.fasesx); aServicios(s);
+  s.serv = s.serv || SERVICIOS(); s.fasesx = s.fasesx || {}; s.fin = s.fin || semillaFin(); completarEquipo(s); Object.assign(FASES, s.fasesx); aServicios(s);
   // Todo pago recibido lleva código, también los de deudas sueltas anotados antes de que lo tuvieran.
   s.fin.deudas.filter(d => d.dir === 'favor').forEach(d => d.pag.forEach(a => { a.r = a.r || codigo(s); })); return s; };
 
 /* Reglas */
-const yo = () => EQUIPO.find(w => w.id === U.yo), R = () => ROLES[yo().rol];
-const P = id => S.pro.find(p => p.id === +id), G = id => S.gente.find(g => g.id === +id), W = id => EQUIPO.find(w => w.id === +id) || { id: +id, n: 'Alguien del equipo', rol: 'productor', d: '' };
+const yo = () => EQUIPO.find(w => w.id === U.yo && !w.x) || EQUIPO[0], R = () => permisos(yo());
+const P = id => S.pro.find(p => p.id === +id), G = id => S.gente.find(g => g.id === +id), W = id => EQUIPO.find(w => w.id === +id) || { id: +id, n: 'Alguien del equipo', roles: ['productor'], d: '', est: [], art: [], h: [], x: 1 };
 const nom = g => g ? g.a || g.n : '', artista = p => nom(G(p.cli)) || p.art;
 const Cn = (p, id) => p.can.find(c => c.id === +id);
-const mias = c => R().propias ? c.f.filter(f => f.enc.includes(U.yo)) : c.f;
+const proDe = c => S.pro.find(p => p.can.some(z => z.id === c.id));
+// Las fases que alguien ve de una canción: todas, las que tiene asignadas, o todas si es de un artista que lleva.
+const mias = c => { const r = R(); return (!r.propias && !r.artistas) || (r.artistas && llevo(proDe(c))) ? c.f : c.f.filter(f => f.enc.includes(U.yo)); };
+// Las que además puede oír y trabajar: un mánager ve la etapa, no los audios.
+const mis = c => R().artistas ? c.f.filter(f => f.enc.includes(U.yo)) : mias(c);
+// Quien solo ve una parte del estudio.
+const lim = () => !!(R().propias || R().artistas);
 const cans = p => p.can.filter(c => mias(c).length);
 const actual = c => c.f.find(f => f.st !== 'ok');
 // Fases que deben estar aprobadas antes de empezar f. Si f va a la vez que otra, espera lo mismo que esa.
@@ -136,11 +143,11 @@ const nada = t => `<p class="nada">${t}</p>`;
 const seg = (cls, l, v, a, lab) => `<div class="${cls} seg" role="group" aria-label="${lab}" style="--n:${l.length};--i:${l.indexOf(v)}">${l.map(t => `<button data-a="${a}" data-x="${t}" aria-pressed="${t === v}">${t}</button>`).join('')}</div>`;
 
 /* Volver: cada pantalla es un paso del historial del navegador, así sirven el botón y el gesto del celular. */
-const PASO = ['vista', 'sel', 'per', 'can', 'tab', 'ptab', 'lista', 'cv', 'dia', 'ftab', 'fmes'];
-const clavePaso = u => u.vista + (u.vista === 'proyectos' ? u.sel : u.per), esRapida = u => u.vista === 'clientes' && u.per > 0;
-const titulo = u => u.vista === 'inicio' ? 'Inicio' : u.vista === 'ficha' ? nom(G(u.per)) || 'Clientes' : u.vista === 'clientes' ? u.lista : u.vista === 'proyectos' ? (u.sel && P(u.sel)?.n) || 'Proyectos' : nomMod(MODULOS.find(m => m[0] === u.vista) || ['', 'Volver']);
-// El productor solo ve sus propios pagos.
-const nomMod = m => m[0] === 'finanzas' && R().propias ? 'Mis pagos' : m[1];
+const PASO = ['vista', 'sel', 'per', 'can', 'tab', 'ptab', 'lista', 'cv', 'dia', 'ftab', 'fmes', 'tra', 'ttab', 'tl'];
+const clavePaso = u => u.vista + (u.vista === 'proyectos' ? u.sel : u.vista === 'trabajadores' ? u.tra : u.per), esRapida = u => u.vista === 'clientes' && u.per > 0;
+const titulo = u => u.vista === 'inicio' ? 'Inicio' : u.vista === 'ficha' ? nom(G(u.per)) || 'Clientes' : u.vista === 'clientes' ? u.lista : u.vista === 'trabajadores' && u.tra ? W(u.tra).n : u.vista === 'proyectos' ? (u.sel && P(u.sel)?.n) || 'Proyectos' : nomMod(MODULOS.find(m => m[0] === u.vista) || ['', 'Volver']);
+// Quien no ve cobros solo ve sus propios pagos, y un jefe de área solo ve su área.
+const nomMod = m => m[0] === 'finanzas' && !R().dinero ? 'Mis pagos' : m[0] === 'trabajadores' && !R().crea ? 'Mi área' : m[1];
 const rotulo = () => history.state?.antes ? titulo(history.state.antes) : 'Inicio';
 let volviendo = false;
 function anotarPaso(entrada) {
@@ -171,24 +178,25 @@ function pintar(arriba) {
   if (U.sel && !(P(U.sel) && cans(P(U.sel)).length)) U.sel = 0;
   if (U.vista === 'ficha' && !G(U.per)) U.vista = 'clientes';
   if (U.vista === 'entregas') U.vista = 'proyectos'; // quedó en el historial de quien usó una versión anterior
-  if (['clientes', 'ficha'].includes(U.vista) && !r.contactos) U.vista = 'proyectos';
-  $('#nav').innerHTML = [['inicio', 'Inicio', '<path d="M4 11 12 4l8 7v9h-5.500v-5.500h-5V20H4z"/>'], ...modulos()].map(m => `<button data-a="ir" data-x="${m[0]}" title="${nomMod(m)}" ${m[0] === (U.vista === 'ficha' ? 'clientes' : U.vista) ? 'aria-current="page"' : ''}>${svg(m[2])}<span>${m[0] === 'finanzas' ? nomMod(m) : m[1].split(' ')[0]}</span>${['inicio', ...LISTOS].includes(m[0]) ? '' : '<small>Pronto</small>'}</button>`).join('');
+  if (!entra(U.vista)) U.vista = 'proyectos';
+  $('#nav').innerHTML = [['inicio', 'Inicio', '<path d="M4 11 12 4l8 7v9h-5.500v-5.500h-5V20H4z"/>'], ...modulos()].map(m => `<button data-a="ir" data-x="${m[0]}" title="${nomMod(m)}" ${m[0] === (U.vista === 'ficha' ? 'clientes' : U.vista) ? 'aria-current="page"' : ''}>${svg(m[2])}<span>${['finanzas', 'trabajadores'].includes(m[0]) ? nomMod(m) : m[1].split(' ')[0]}</span>${['inicio', ...LISTOS].includes(m[0]) ? '' : '<small>Pronto</small>'}</button>`).join('');
   const modo = document.documentElement.dataset.modo;
   $('#pie').innerHTML = b('vercomo', '', svg(I.ojo) + '<span>Ver como otra persona</span>', 'btn hueco', 'title="Ver como otra persona"') +
     `<div class="modo seg" role="group" aria-label="Apariencia" style="--i:${modo === 'claro' ? 0 : 1}"><button data-a="modo" data-x="claro" aria-pressed="${modo === 'claro'}">${svg('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400"/>')}<span>Claro</span></button><button data-a="modo" data-x="oscuro" aria-pressed="${modo === 'oscuro'}">${svg('<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/>')}<span>Oscuro</span></button></div><small>por Deities Labs</small>`;
   anotarPaso();
   $('#arriba').innerHTML = U.vista === 'inicio' ? '<div class="logo"><img src="logo-ds.webp" alt="">DEITIES</div>' : b('atras', '', svg(I.izq) + `<span>${esc(rotulo())}</span>`, 'volver');
   pintarCampana();
-  $('#main').innerHTML = ({ inicio, proyectos, clientes, ficha, calendario, finanzas }[U.vista] || pronto)();
+  $('#main').innerHTML = ({ inicio, proyectos, clientes, ficha, calendario, finanzas, trabajadores, contratos }[U.vista] || pronto)();
   document.body.classList.toggle('viendo', U.yo !== 1);
-  $('#como').innerHTML = U.yo === 1 ? '' : `<div><span>Ves lo que ve <b>${yo().n}</b>, ${r.n.toLowerCase()}</span>${b('como', 1, 'Volver a mi vista', 'btn ch lleno')}</div>`;
+  $('#como').innerHTML = U.yo === 1 ? '' : `<div><span>Ves lo que ve <b>${yo().n}</b>, ${esc(r.n.toLowerCase())}</span>${b('como', 1, 'Volver a mi vista', 'btn ch lleno')}</div>`;
   paso = history.state;
   // En el celular, la sección elegida queda a la vista aunque la fila sea más ancha que la pantalla.
   $$('.estados').forEach(z => { const s = $('[aria-pressed=true]', z); if (s) z.scrollLeft = s.offsetLeft - z.offsetLeft - (z.clientWidth - s.offsetWidth) / 2; });
   if (arriba) { scrollTo(0, 0); $('#main').focus({ preventScroll: true }); }
   else { const e = foco && $(foco); if (e) { e.focus({ preventScroll: true }); if (e.dataset.q) e.setSelectionRange(99, 99); } if (dy && $('.det')) $('.det').scrollTop = dy; }
 }
-const modulos = () => MODULOS.filter(m => R().crea || ['proyectos', 'calendario', 'finanzas'].includes(m[0]) || (m[0] === 'clientes' && R().contactos));
+const modulos = () => { const r = R(); return MODULOS.filter(([m]) => r.crea || { proyectos: 1, calendario: 1, finanzas: r.dinero || r.mispagos, clientes: r.contactos, contratos: r.vecon || r.contratos || r.plantillas || r.docs, trabajadores: miGente().length }[m]); };
+const entra = v => v === 'inicio' || modulos().some(m => m[0] === (v === 'ficha' ? 'clientes' : v));
 const cabeza = () => (U.vista === 'inicio' ? '' : b('atras', '', svg(I.izq) + esc(rotulo()), 'volver')) + '<div class="aviso">Demostración con datos inventados</div>';
 const pronto = () => { const m = MODULOS.find(m => m[0] === U.vista); return cabeza() + `<div class="vacio"><img src="contacto.webp" alt=""><h1>${m[1]}</h1><p class="suave">${m[3]}<br>Este módulo llegará más adelante.</p>${b('ir', 'inicio', 'Volver al inicio')}</div>`; };
 
@@ -206,20 +214,21 @@ function avisos() {
       for (const f of mias(c)) {
         const n = FASES[f.k][0], mia = f.enc.includes(U.yo);
         if (f.st === 'aprobar') pon('aprobar', r.aprueba, r.aprueba ? `${n} por aprobar` : `${n}: en revisión`, de, x);
-        if (f.st === 'espera') pon('espera', r.aprueba || mia, `${n} espera ${f.esp.toLowerCase()}`, de, x);
-        if (r.propias && f.st === 'proc' && f.nota) pon('espera', 1, `Te devolvieron ${min(f.k)}`, `${de}: ${f.nota}`, x);
-        if (r.propias && f.st === 'pend' && turno(c, f)) pon('proc', 1, `Te toca empezar ${min(f.k)}`, de, x);
-        if (r.propias && f.st === 'ok' && reciente(f.f)) pon('ok', 0, `${n} aprobada`, de, x);
+        if (f.st === 'espera') pon('espera', r.aprueba || mia || r.artistas, `${n} espera ${f.esp.toLowerCase()}`, de, x);
+        if (lim() && mia && f.st === 'proc' && f.nota) pon('espera', 1, `Te devolvieron ${min(f.k)}`, `${de}: ${f.nota}`, x);
+        if (lim() && mia && f.st === 'pend' && turno(c, f)) pon('proc', 1, `Te toca empezar ${min(f.k)}`, de, x);
+        if (lim() && f.k !== 'ent' && f.st === 'ok' && reciente(f.f)) pon('ok', 0, `${n} aprobada`, de, x);
         if (!r.propias && f.k === 'ent' && turno(c, f)) pon('proc', r.aprueba, `${c.n} está por entregar`, `${c.ent.filter(z => z[1]).length} de ${c.ent.length} archivos listos`, x, 'Entrega');
         if (!r.propias && f.k === 'ent' && f.st === 'ok' && reciente(f.f)) pon('ok', 0, `${c.n} quedó entregada`, `${artista(p)}, ${fecha(f.f)}`, x);
       }
     }
     if (r.aprueba && e === 'ok') p.col.filter(([g]) => !califEn(G(g), p.id)).forEach(([g, papel]) => pon('ok', 1, `Califica a ${nom(G(g))}`, `${papel} en ${p.n}, ya terminado`, p.id, 'Avance', ESTRELLA));
     if (r.dinero) p.abonos.filter(a => !a.x && reciente(a.f)).forEach(a => pon('ok', 0, `${artista(p)} abonó ${plata(a.v)}`, `${p.n}, ${fecha(a.f)}`, p.id, 'Pagos', PAGO.parte[1]));
-    if (U.yo !== 1) p.pagos.filter(z => z.w === U.yo).flatMap(z => z.hs).filter(h => reciente(h.f)).forEach(h => pon('ok', 0, `Recibiste ${plata(h.v)}`, `${p.n}, ${fecha(h.f)}`, '$', 'Resumen', PAGO.parte[1]));
+    if (r.mispagos) p.pagos.filter(z => z.w === U.yo).flatMap(z => z.hs).filter(h => reciente(h.f)).forEach(h => pon('ok', 0, `Recibiste ${plata(h.v)}`, `${p.n}, ${fecha(h.f)}`, '$', 'Resumen', PAGO.parte[1]));
   }
   avisosAgenda(pon);
   avisosFin(pon);
+  avisosCon(pon);
   const peso = a => ['tarde', 'aprobar', 'espera', 'proc', 'ok'].indexOf(a.e);
   return l.sort((a, z) => peso(a) - peso(z));
 }
@@ -240,11 +249,13 @@ function inicio() {
   const txt = { clientes: `${cl.length} clientes, ${re} por reactivar`, proyectos: `${ab} abiertos${cancionesPorEntregar(l).length ? `, ${cancionesPorEntregar(l).length} por entregar` : ''}${r.dinero ? `, te deben ${plata(deben)}` : ''}` };
   txt.finanzas = r.caja ? `${conSigno(caja())} en caja` : r.dinero ? `${cuenta(porCobrar().length, 'cobro pendiente', 'cobros pendientes')}` : `Te deben ${plata(deTrabajador(U.yo).falta)}`;
   const sem = proximas().filter(e => e.f <= iso(6)), nr = sem.filter(e => e.reu).length, ns = sem.length - nr; txt.calendario = sem.length ? juntar([ns && cuenta(ns, 'sesión', 'sesiones'), nr && cuenta(nr, 'reunión', 'reuniones')].filter(Boolean)) + ' en 7 días' : 'Nada en 7 días';
+  txt.contratos = r.aprueba || r.vecon ? cuenta(porRevisar().length, 'contrato por revisar', 'contratos por revisar') : cuenta(S.plant.length, 'plantilla', 'plantillas');
+  txt.trabajadores = r.crea ? `${cuenta(activos().length, 'persona activa', 'personas activas')}` : cuenta(miGente().length, 'persona en tu área', 'personas en tu área');
   const tarjetas = (m, cls) => m.length ? `<div class="modulos ${cls}">${m.map(m => `<button data-a="ir" data-x="${m[0]}" class="${txt[m[0]] ? 'listo' : ''}">${svg(m[2])}<b>${nomMod(m)}</b><span>${txt[m[0]] || 'Próximamente'}</span></button>`).join('')}</div>` : '';
   const m = modulos();
   return cabeza() + `<div class="cab"><h1>Inicio</h1></div>${tarjetas(m.filter(x => txt[x[0]]), 'listos')}
   ${sesInicio()}
-  <section class="atender"><h2>${r.aprueba ? 'Esperan tu aprobación' : 'Esperan aprobación'}</h2>${pa.length ? `<ul class="lista">${pa.map(([p, c, f]) => `<li><span><b>${FASES[f.k][0]} de ${esc(c.n)}</b><br><span class="suave">${esc(p.n)}, de ${f.enc.map(w => W(w).n).join(' y ')}</span></span>${b('abrir', `${p.id}|${c.id}`, 'Revisar')}</li>`).join('')}</ul>` : nada('Nada por aprobar ahora.')}</section>${tarjetas(m.filter(x => !txt[x[0]]), 'luego')}`;
+  <section class="atender"><h2>${r.aprueba ? 'Esperan tu aprobación' : 'Esperan aprobación'}</h2>${pa.length ? `<ul class="lista">${pa.map(([p, c, f]) => `<li><span><b>${FASES[f.k][0]} de ${esc(c.n)}</b><br><span class="suave">${esc(p.n)}, de ${f.enc.map(w => W(w).n).join(' y ')}</span></span>${b('abrir', `${p.id}|${c.id}`, r.aprueba ? 'Revisar' : 'Ver')}</li>`).join('')}</ul>` : nada('Nada por aprobar ahora.')}</section>${contratosInicio()}${tarjetas(m.filter(x => !txt[x[0]]), 'luego')}`;
 }
 
 function proyectos() {
@@ -270,16 +281,16 @@ function fila(p) {
 
 function detalle(p) {
   const r = R(), l = cans(p), e = estPro(p), fs = l.flatMap(mias), ok = fs.filter(f => f.st === 'ok').length;
-  const tabs = ['Avance', ...(r.dinero ? ['Pagos'] : []), ...(r.docs ? ['Documentos'] : []), 'Audios'];
+  const tabs = ['Avance', ...(r.dinero ? ['Pagos'] : []), ...(r.docs ? ['Documentos'] : r.vecon && llevo(p) ? ['Contratos'] : []), ...(!r.artistas || l.some(c => mis(c).length) ? ['Audios'] : [])];
   const t = tabs.includes(U.tab) ? U.tab : 'Avance';
-  const prod = p.can.flatMap(c => c.f).flatMap(f => f.enc).find(w => W(w).rol === 'productor'), mp = p.pagos.find(x => x.w === U.yo);
+  const prod = p.can.flatMap(c => c.f).flatMap(f => f.enc).find(w => W(w).roles.includes('productor') && !W(w).x), mp = p.pagos.find(x => x.w === U.yo);
   return `<div class="titp">${portadaDe(p)}<h1>${esc(p.n)}</h1></div><div class="datos">${est(e)}<span class="suave">${esc(artista(p))}, ${p.tipo === 'EP' ? 'EP' : p.tipo.toLowerCase()}</span>${r.dinero ? `<span class="etq">${p.asume}</span><span class="etq">${p.de}</span>` : ''}${p.due ? `<span class="suave">Entrega ${fecha(p.due)}</span>` : ''}</div>
   <div class="gen"><div><b>${r.propias ? 'Tu avance' : 'Avance'}</b><span class="suave">${ok} de ${fs.length} ${fs.length === 1 ? 'fase aprobada' : 'fases aprobadas'}</span></div><span class="barrap c-${e}"><i style="width:${pct(l)}%"></i></span>
   ${r.dinero && cobra(p) ? `<div><b>Pagos</b>${pago(p)}</div><span class="barrap" style="--c:var(--texto)"><i style="width:${p.precio ? Math.min(100, 100 * abonado(p) / (cobro(p) || 1)) : 0}%"></i></span>` : ''}
-  ${r.propias && mp ? `<div style="margin:1rem 0 0"><b>Tu pago: ${plata(mp.v)}</b><span class="suave">Recibiste ${plata(mp.p)}</span></div>` : ''}</div>
+  ${r.mispagos && !r.dinero && mp ? `<div style="margin:1rem 0 0"><b>Tu pago: ${plata(mp.v)}</b><span class="suave">Recibiste ${plata(mp.p)}</span></div>` : ''}</div>
   ${r.crea && prod ? `<div class="acciones" style="margin-bottom:1.1rem">${b('como', prod, svg(I.ojo) + `Ver como ${W(prod).n.split(' ')[0]}, productor`)}</div>` : ''}
   ${entregadoP(p) && r.aprueba ? `<div class="entp"><span>Entregado ${fechaEnt(p) === iso() ? 'hoy' : `el ${fecha(fechaEnt(p))}`}. Está en Entregados.</span>${b('dlg', `devolverp|${p.id}`, 'Devolver a la lista')}</div>` : ''}
-  ${seg('tabs', tabs, t, 'tab', 'Secciones del proyecto')}<div class="hoja">${{ Avance: tAvance, Pagos: tPagos, Documentos: tDocumentos, Audios: tAudios }[t](p)}</div>`;
+  ${seg('tabs', tabs, t, 'tab', 'Secciones del proyecto')}<div class="hoja">${{ Avance: tAvance, Pagos: tPagos, Documentos: tDocumentos, Contratos: tContratos, Audios: tAudios }[t](p)}</div>`;
 }
 function tAvance(p) {
   const r = R(), l = cans(p), ab = l.length === 1 ? l[0].id : U.can;
@@ -306,11 +317,11 @@ function fase(p, c, f) {
   }
   if (r.aprueba && f.st === 'ok' && !c.f.some(z => z.st === 'ok' && antes(c, z).includes(f))) bt.push(b('freab', x, 'Reabrir', 'enl'));
   return `<div class="fase c-${f.st} ${act ? 'ya' : ''}">${ico(f.st)}<div><header><b>${FASES[f.k][0]}</b><span>${est1}</span></header>
-  ${r.propias ? '' : `<p class="enc">${f.enc.map(w => W(w).n).join(' y ')}${f.lug ? `<span>${esc(f.lug)}</span>` : ''}${r.asigna && f.st !== 'ok' ? b('dlg', 'encargados|' + x, 'Cambiar', 'enl', `aria-label="Cambiar ${min(f.k)}"`) : ''}</p>${f.con || (r.dinero && regalo) ? `<p class="marcas">${f.con ? `<span class="etq">A la vez que ${min(f.con)}</span>` : ''}${r.dinero && regalo ? `<span class="etq">Cortesía, ${plata(regalo[1])}</span>` : ''}</p>` : ''}${choca ? `<p class="dicho">Ojo: ${min(choca.k)} usa el mismo lugar al mismo tiempo.</p>` : ''}`}
+  ${r.propias || r.ext ? '' : `<p class="enc">${f.enc.map(w => W(w).n).join(' y ')}${f.lug ? `<span>${esc(f.lug)}</span>` : ''}${r.asigna && f.st !== 'ok' ? b('dlg', 'encargados|' + x, 'Cambiar', 'enl', `aria-label="Cambiar ${min(f.k)}"`) : ''}</p>${f.con || (r.dinero && regalo) ? `<p class="marcas">${f.con ? `<span class="etq">A la vez que ${min(f.con)}</span>` : ''}${r.dinero && regalo ? `<span class="etq">Cortesía, ${plata(regalo[1])}</span>` : ''}</p>` : ''}${choca ? `<p class="dicho">Ojo: ${min(choca.k)} usa el mismo lugar al mismo tiempo.</p>` : ''}`}
   ${sesFase(p, c, f)}
-  ${f.st === 'espera' ? `<p class="dicho">Espera: ${esc(f.esp)}</p>` : ''}${f.nota && f.st !== 'ok' ? `<p class="dicho">El dueño la devolvió: ${esc(f.nota)}</p>` : ''}
-  ${!act && f.st === 'pend' && r.propias ? '<p>Te avisaremos cuando sea tu turno.</p>' : ''}${f.st === 'aprobar' && !r.aprueba ? '<p>El dueño la está revisando.</p>' : ''}
-  ${bt.length ? `<div class="acciones">${bt.join('')}</div>` : ''}</div></div>`;
+  ${f.st === 'espera' ? `<p class="dicho">Espera: ${esc(f.esp)}</p>` : ''}${f.nota && f.st !== 'ok' && (!r.artistas || mia) ? `<p class="dicho">El dueño la devolvió: ${esc(f.nota)}</p>` : ''}
+  ${!act && f.st === 'pend' && lim() && mia ? '<p>Te avisaremos cuando sea tu turno.</p>' : ''}${f.st === 'aprobar' && !r.aprueba ? '<p>El dueño la está revisando.</p>' : ''}
+  ${f.st === 'ok' ? estrellasFase(p, c, f) : ''}${bt.length ? `<div class="acciones">${bt.join('')}</div>` : ''}</div></div>`;
 }
 function tPagos(p) {
   const r = R(), c = cobra(p), vivos = p.abonos;
@@ -380,14 +391,14 @@ const DLG = {
     go(d) { const v = numero(d.get('v')); if (!v) throw 'Escribe el precio.'; if (v < abonado(p) + regalado(p)) throw `Entre abonos y cortesía ya van ${plata(abonado(p) + regalado(p))}. El precio no puede ser menor.`; p.precio = v; p.motivo = d.get('m'); return 'Precio actualizado'; } }; },
   gasto: id => { const p = P(id); return { t: 'Agregar gasto', ok: 'Guardar gasto', h: campo('n', '¿En qué se gastó?', 'required') + campo('v', 'Valor', 'inputmode="numeric" data-plata required') + cCancion(p) + origen(p.art === PROPIO ? 'Mi bolsillo' : 'Compañía'), sync: syncO,
     go(d) { const v = numero(d.get('v')); if (!v) throw 'Escribe el valor.'; const o = leeO(d); p.gastos.push([d.get('n').trim(), v, o.o, iso(), o.dev, o.m, +d.get('c') || 0]); return 'Gasto guardado'; } }; },
-  equipo: id => { const p = P(id), l = EQUIPO.filter(w => w.id > 1 && !p.pagos.some(x => x.w === w.id)); return { t: 'Pago al equipo', s: l.length ? 'Un valor fijo por este proyecto: la mitad al empezar y la mitad al terminar.' : 'Todo el equipo ya tiene un pago en este proyecto.', ok: l.length ? 'Guardar' : '', h: l.length ? ops('w', '¿A quién?', l.map(w => [w.id, w.n]), l[0].id) + campo('v', 'Valor', 'inputmode="numeric" data-plata required') + '<p class="nota" id="n-eq"></p>' : '',
+  equipo: id => { const p = P(id), l = pagables().filter(w => !p.pagos.some(x => x.w === w.id)); return { t: 'Pago al equipo', s: l.length ? 'Un valor fijo por este proyecto: la mitad al empezar y la mitad al terminar.' : 'Todo el equipo ya tiene un pago en este proyecto.', ok: l.length ? 'Guardar' : '', h: l.length ? ops('w', '¿A quién?', l.map(w => [w.id, w.n]), l[0].id) + campo('v', 'Valor', 'inputmode="numeric" data-plata required') + '<p class="nota" id="n-eq"></p>' : '',
     sync(f) { if (!l.length) return; const c = costoDe(p, +f.elements.w.value); if (!f.elements.v.dataset.mano) f.elements.v.value = c ? plata(c) : ''; $('#n-eq').textContent = c ? `Según tus precios, le tocan ${plata(c)}.` : ''; },
     go(d) { const v = numero(d.get('v')); if (!v) throw 'Escribe el valor.'; p.pagos.push({ w: +d.get('w'), v, p: 0, hs: [] }); return 'Pago fijo guardado'; } }; },
   espera: (id, ci, k) => ({ t: '¿Qué está esperando?', s: 'El proyecto se verá en amarillo hasta que llegue.', ok: 'Poner en espera', h: ops('o', 'Lo más común', ['Voces', 'Instrumentos', 'Letra', 'Referencia', 'Otra cosa'], 'Voces') + campo('t', 'Detalle (opcional)'),
     go(d) { const o = d.get('o'), t = d.get('t').trim(); if (o === 'Otra cosa' && !t) throw 'Escribe qué falta.'; const f = Fa(id, ci, k); f.st = 'espera'; f.esp = o === 'Otra cosa' ? t : t ? `${o}, ${t}` : o; return 'Quedó en espera'; } }),
-  devolver: (id, ci, k) => ({ t: 'Devolver ' + FASES[k][0].toLowerCase(), s: 'La persona encargada verá tu comentario.', ok: 'Devolver', h: '<label>¿Qué hay que cambiar?<textarea class="campo" name="t" id="f-t" rows="3" required></textarea></label>', go(d) { const f = Fa(id, ci, k); f.st = 'proc'; f.nota = d.get('t').trim(); return 'Fase devuelta con tu comentario'; } }),
+  devolver: (id, ci, k) => ({ t: 'Devolver ' + FASES[k][0].toLowerCase(), s: 'La persona encargada verá tu comentario.', ok: 'Devolver', h: '<label>¿Qué hay que cambiar?<textarea class="campo" name="t" id="f-t" rows="3" required></textarea></label>', go(d) { const f = Fa(id, ci, k); f.st = 'proc'; f.dev = (f.dev || 0) + 1; f.nota = d.get('t').trim(); return 'Fase devuelta con tu comentario'; } }),
   encargados: (id, ci, k) => { const c = Cn(P(id), ci), f = Fa(id, ci, k), prev = k === 'ent' ? [] : c.f.slice(0, c.f.indexOf(f)); return { t: 'Organizar ' + min(k), ok: 'Guardar',
-    h: '<fieldset><legend>¿Quién la hace?</legend>' + EQUIPO.filter(w => w.rol !== 'admin').map(w => `<label class="w"><input type="checkbox" name="w" id="f-w${w.id}" value="${w.id}" ${f.enc.includes(w.id) ? 'checked' : ''}><span>${w.n}<i>${w.d}</i></span></label>`).join('') + '</fieldset>' + (k === 'ent' ? '' : ops('lug', '¿Dónde?', [...LUGARES, ['', 'Sin definir']], f.lug)) +
+    h: '<fieldset><legend>¿Quién la hace?</legend>' + activos(...f.enc).filter(w => enFases(w) || f.enc.includes(w.id)).map(w => `<label class="w"><input type="checkbox" name="w" id="f-w${w.id}" value="${w.id}" ${f.enc.includes(w.id) ? 'checked' : ''}><span>${w.n}<i>${w.d}</i></span></label>`).join('') + '</fieldset>' + (k === 'ent' ? '' : ops('lug', '¿Dónde?', [...LUGARES, ['', 'Sin definir']], f.lug)) +
       (prev.length ? ops('con', '¿Cuándo empieza?', [['', 'Cuando se apruebe lo anterior'], ...prev.map(z => [z.k, 'A la vez que ' + min(z.k)])], f.con) : '') + (P(id).can.length > 1 ? `<label class="w" style="margin-top:.5rem"><input type="checkbox" name="todas" id="f-todas"><span>Usar en todas las canciones</span></label>` : ''),
     go(d) {
       const e = d.getAll('w').map(Number), con = d.get('con') || ''; if (!e.length) throw 'Elige al menos una persona.';
@@ -433,7 +444,7 @@ function cambio(fn, arriba) {
   const [m, up] = [].concat(t); pintar(up || arriba); if (m) avisar(m, true);
 }
 const A = {
-  ir: x => { Object.assign(U, { vista: x, sel: 0, per: 0 }); menu(false); pintar(true); },
+  ir: x => { Object.assign(U, { vista: x, sel: 0, per: 0, tra: 0 }); menu(false); pintar(true); },
   modo: x => { document.documentElement.dataset.modo = x; try { localStorage.setItem('modo', x); } catch {} pintar(); },
   est: x => { if (x === 'ok' && !R().propias) x = 'entregados'; U.est = U.est === x ? '' : x; pintar(); }, plista: x => { U.est = x; pintar(); }, pago: x => { U.pago = U.pago === x ? '' : x; pintar(); }, asume: x => { U.asume = x; pintar(); }, lista: x => { U.lista = x; pintar(); },
   clave: () => { U.plegada = !U.plegada; try { localStorage.setItem('clave', U.plegada ? 'no' : ''); } catch {} pintar(); },
@@ -441,16 +452,16 @@ const A = {
   desplegar: x => { U.abre[x] = !U.abre[x]; pintar(); },
   abrir: x => { const [p, c] = x.split('|').map(Number); const nueva = U.sel !== p, otra = U.vista !== 'proyectos'; Object.assign(U, {  vista: 'proyectos', sel: p, tab: 'Avance' }); if (c || nueva) U.can = c || 0; pintar(otra); if (nueva && innerWidth < 960) scrollTo(0, 0); if (nueva && $('.det')) $('.det').scrollTop = 0; },
   atras: () => { if (history.state?.n) history.back(); else A.ir('inicio'); }, menu: () => menu(false), avisos: () => verAvisos(),
-  aviso: x => { const [a, t] = x.split('/'); if (a[0] === 's') return verEv(a.slice(1)); if (a[0] === 'n') return verNo(a.slice(1)); if (a[0] === '$') return A.fin(t); $('#dlg').close(); if (t === 'Entrega') return A.aentrega(a); A.abrir(a); if (t !== 'Avance') A.tab(t); },
+  aviso: x => { const [a, t] = x.split('/'); if (a[0] === 's') return verEv(a.slice(1)); if (a[0] === 'n') return verNo(a.slice(1)); if (a[0] === '$') return A.fin(t); if (a[0] === 'k') { $('#dlg').close(); return A.ir('contratos'); } $('#dlg').close(); if (t === 'Entrega') return A.aentrega(a); A.abrir(a); if (t !== 'Avance') A.tab(t); },
   tab: x => { U.tab = x; pintar(); }, can: x => { U.can = U.can === +x ? 0 : +x; pintar(); },
   nuevo: x => abrirDlg('nuevo|' + x), dlg: abrirDlg, cerrarDlg: () => $('#dlg').close(),
   ponercol: x => { const e = $('#f-n'); e.value = nom(G(x)); e.dispatchEvent(new Event('input', { bubbles: true })); },
-  vercomo: () => { menu(false); $('#dlg').innerHTML = `${equis}<h2 id="dt">Ver como otra persona</h2><p class="suave">Comprueba qué ve cada quien antes de darle acceso.</p><div class="grupo" style="margin-top:1rem;display:grid;gap:.4rem">${EQUIPO.map(w => b('como', w.id, `<span style="flex:1;text-align:left">${w.n}</span><span class="suave">${ROLES[w.rol].n}</span>`, 'btn hueco', `aria-pressed="${w.id === U.yo}" style="width:100%"`)).join('')}</div><div class="acciones">${b('reiniciar', '', 'Reiniciar los datos', 'btn hueco')}${b('cerrarDlg', '', 'Cerrar', 'btn hueco')}</div>`; D = null; $('#dlg').showModal(); },
-  como: x => { U.yo = +x; $('#aviso').innerHTML = ''; Object.assign(U, { est: '', pago: '', asume: 'Todos', q: '' }); const p = P(U.sel); if (p && !cans(p).some(c => c.id === U.can)) U.can = cans(p)[0]?.id || 0; if (!['inicio', 'proyectos', 'clientes', 'ficha', 'calendario', 'finanzas'].includes(U.vista)) U.vista = 'proyectos'; $('#dlg').close(); pintar(true); },
-  reiniciar: () => { $('#dlg').close(); cambio(() => { S = completar(semilla()); Object.assign(U, { sel: 0, per: 0, abre: {}, can: 0 }); return 'Datos de ejemplo restaurados'; }); },
+  vercomo: () => { menu(false); $('#dlg').innerHTML = `${equis}<h2 id="dt">Ver como otra persona</h2><p class="suave">Comprueba qué ve cada quien antes de darle acceso.</p><div class="grupo" style="margin-top:1rem;display:grid;gap:.4rem">${activos().map(w => b('como', w.id, `<span style="flex:1;text-align:left">${w.n}</span><span class="suave">${esc(nomRol(w))}</span>`, 'btn hueco', `aria-pressed="${w.id === U.yo}" style="width:100%"`)).join('')}</div><div class="acciones">${b('reiniciar', '', 'Reiniciar los datos', 'btn hueco')}${b('cerrarDlg', '', 'Cerrar', 'btn hueco')}</div>`; D = null; $('#dlg').showModal(); },
+  como: x => { U.yo = +x; $('#aviso').innerHTML = ''; Object.assign(U, { est: '', pago: '', asume: 'Todos', q: '' }); const p = P(U.sel); if (p && !cans(p).some(c => c.id === U.can)) U.can = cans(p)[0]?.id || 0; U.tra = 0; if (!entra(U.vista)) U.vista = 'proyectos'; $('#dlg').close(); pintar(true); },
+  reiniciar: () => { $('#dlg').close(); cambio(() => { EQUIPO.splice(0, EQUIPO.length, ...EQUIPO0); S = completar(semilla()); Object.assign(U, { sel: 0, per: 0, abre: {}, can: 0 }); return 'Datos de ejemplo restaurados'; }); },
   deshacer: () => { if (!previo) return; S = JSON.parse(previo); previo = null; completar(S); guardar(); pintar(); avisar('Cambio deshecho'); },
-  fst: x => { const [p, c, k, st] = x.split('|'); cambio(() => { const f = Fa(p, c, k); f.st = st; if (st === 'proc') f.esp = ''; else f.nota = ''; return { proc: 'Fase en proceso', aprobar: 'Enviada al dueño para aprobar' }[st]; }); },
-  fok: x => { const [p, c, k] = x.split('|'); cambio(() => { const f = Fa(p, c, k), mz = Cn(P(p), c).mez; if (k === 'mez' && mz.length && !mz.some(m => m[2])) mz[mz.length - 1][2] = true; f.st = 'ok'; f.f = iso(); f.nota = f.esp = ''; const s = actual(Cn(P(p), c)); return `${FASES[k][0]} aprobada. ${s.st === 'pend' ? 'Sigue' : 'Falta'} ${min(s.k)}`; }); },
+  fst: x => { const [p, c, k, st] = x.split('|'); cambio(() => { const f = Fa(p, c, k); f.st = st; if (st === 'proc') f.esp = ''; else { f.nota = ''; f.env = iso(); } return { proc: 'Fase en proceso', aprobar: 'Enviada al dueño para aprobar' }[st]; }); },
+  fok: x => { const [p, c, k] = x.split('|'); cambio(() => { const f = Fa(p, c, k), mz = Cn(P(p), c).mez; if (k === 'mez' && mz.length && !mz.some(m => m[2])) mz[mz.length - 1][2] = true; f.st = 'ok'; f.f = iso(); f.nota = f.esp = ''; const s = actual(Cn(P(p), c)); return `${FASES[k][0]} aprobada. ${s.st === 'pend' ? 'Sigue' : 'Falta'} ${min(s.k)}`; }); pedirEstrellas(p, c, k); },
   freab: x => { const [p, c, k] = x.split('|'); cambio(() => { const q = Cn(P(p), c), y = Fa(p, c, k); y.st = k === 'ent' ? 'pend' : 'proc'; q.ent.forEach(z => { z[3] = 0; if (k !== 'ent') z[1] = false; }); q.f.forEach(z => { if (antes(q, z).includes(y)) z.st = 'pend'; }); return k === 'ent' ? 'Lista para volver a entregar' : 'Fase reabierta'; }); },
   anular: x => { const [p, a] = x.split('|').map(Number); cambio(() => { const l = partesDe(P(p).abonos.find(z => z.id === a).r); l.forEach(([q, z]) => { z.x = 1; anota(q, 'Pago', `Se anuló el abono de ${plata(z.v)} a ${q.n}.`); }); return l.length > 1 ? `Se anuló el pago completo: ${juntar(l.map(([q, z]) => aQue(q, z)))}` : 'Abono anulado'; }); },
   mezok: x => { const [p, c, i] = x.split('|').map(Number); cambio(() => { Cn(P(p), c).mez.forEach((m, j) => m[2] = j === i); return `Mezcla ${i + 1} aprobada`; }); },

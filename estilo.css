@@ -404,6 +404,22 @@ input[type=date], input[type=time] { -webkit-appearance: none; appearance: none;
 .auto { margin-top: 1rem; } .auto b { font-weight: 600; } .auto dl { margin: .2rem 0 0; } .auto dl div { padding: .4rem 0; } .puntos { display: grid; gap: .25rem; padding-left: 1.1rem; list-style: disc; }
 @media (max-width: 40rem) { .vistas button { gap: .3rem; } .titp { gap: .9rem; } .titp h1 { font-size: 2.1rem; } .entre, .auds { padding-inline: .8rem; } }
 
+/* Carita de la calificación, sobre la foto */
+.foto { position: relative; } .carita { position: absolute; top: -.3rem; right: -.35rem; display: grid; border-radius: 50%; background: var(--panel); color: var(--c); } .carita svg { width: 1.3rem; height: 1.3rem; stroke-width: 2; fill: color-mix(in srgb, var(--c) 20%, var(--panel)); } .carita path:not([fill]) { fill: none; }
+.portada .carita, .rapida .foto .carita { top: -.15rem; right: -.35rem; } .portada .carita svg, .rapida .carita svg { width: 1.9rem; height: 1.9rem; }
+
+/* Trabajadores */
+.tfila { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 8.5rem 6.5rem 7.5rem; } .fichaw .estados { max-width: none; } .fichaw .portada { margin-bottom: 1.2rem; } .fichaw > .ojo { margin-bottom: 1rem; }
+.estre { display: inline-flex; align-items: center; gap: .4rem; } .estre > span { display: inline-flex; gap: 1px; } .estre svg { width: 1rem; height: 1rem; color: var(--bronce); stroke-width: 1.7; } .estre .si { fill: currentColor; } .estre .media { fill: color-mix(in srgb, var(--bronce) 45%, transparent); } .estre b { font-size: .9375rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rend .estre svg { width: 1.5rem; height: 1.5rem; } .rend > div > b { font-size: 1.5rem; font-weight: 650; letter-spacing: -.03em; } .estf { gap: 0 .8rem; } .estf .enl { font-size: .9375rem; }
+.rend .acciones { margin: .8rem 0 0; } .w input { flex: none; } .rend + .cifras.gen { margin-top: .7rem; }
+.ponest > div { display: flex; gap: .25rem; } dialog .ponest label { position: relative; display: grid; place-items: center; width: 3.1rem; height: 3.1rem; margin: 0; border-radius: 50%; color: var(--suave); } .ponest svg { width: 2.2rem; height: 2.2rem; } .ponest .si { color: var(--bronce); } .ponest .si svg { fill: currentColor; } .ponest input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; } .ponest label:has(:focus-visible) { outline: 3px solid var(--bronce); }
+.perm { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; min-height: 3.5rem; padding: .7rem 1.1rem; outline-offset: -3px; } .perm + .perm { border-top: 1px solid var(--linea); } .perm b, .perm i { display: block; font-style: normal; } .perm b { font-weight: 550; } .perm i { font-size: .875rem; color: var(--suave); }
+.perm em { flex: none; position: relative; width: 3.1rem; height: 1.9rem; border-radius: 99px; background: var(--relleno); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--suave) 45%, transparent); transition: background-color .25s; } .perm em::before { content: ''; position: absolute; top: .25rem; left: .25rem; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--suave); transition: transform .3s var(--ease); }
+.perm[aria-checked=true] em { background: var(--verde); box-shadow: none; } .perm[aria-checked=true] em::before { transform: translateX(1.2rem); background: var(--panel); }
+.areas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: .9rem; align-items: start; } .areas .gen { margin: 0; } .areas .ojo { padding: .7rem .9rem; border-radius: var(--r-campo); } .perb { width: 100%; min-height: 3.6rem; padding: .3rem 0; } .perb + .perb { border-top: 1px solid var(--linea); }
+@media (max-width: 55.99rem) { .tfila { grid-template-columns: minmax(0, 1fr) auto; } } @media (max-width: 30rem) { .tfila { grid-template-columns: minmax(0, 1fr); } .tst { padding-left: 3.65rem; font-size: .875rem; } .tst:empty { display: none; } }
+
 /* Avisos */
 #campana { position: fixed; z-index: 25; top: .9rem; right: clamp(1.25rem, 3vw, 3rem); background: var(--relleno); color: var(--texto); }
 #campana b { position: absolute; top: -.2rem; right: -.3rem; min-width: 1.3rem; height: 1.3rem; padding: 0 .3rem; display: grid; place-items: center; border-radius: 99px; background: var(--c); color: var(--fondo); font-size: .75rem; font-weight: 700; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--fondo); }

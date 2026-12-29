@@ -26,24 +26,45 @@ const ENTREGA = {
 };
 // Portadas de ejemplo, dibujadas con dos colores.
 const PORTADA = (a, z) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="${a}"/><circle cx="50" cy="62" r="24" fill="${z}"/><path d="M0 66h100v34H0z" fill="${a}"/><path d="M22 74h56M30 82h40M38 90h24" stroke="${z}" stroke-width="2.500"/></svg>`);
-// Qué puede hacer cada rol. "propias" = solo ve las fases que tiene asignadas.
+// Roles. "da" es lo que trae cada uno; el dueño prende o apaga cosas a cada persona (w.perm). Los permisos finales salen de permisos() en trabajadores.js.
 const ROLES = {
-  dueno: { n: 'Dueño', dinero: 1, docs: 1, contactos: 1, aprueba: 1, caja: 1, califica: 1, agenda: 1, espacios: 1, crea: 1, asigna: 1, precio: 1 },
-  admin: { n: 'Administrativo', califica: 1, agenda: 1, dinero: 1, docs: 1, contactos: 1 },
-  productor: { n: 'Productor', propias: 1, trabaja: 1, propone: 1 },
+  dueno: { n: 'Dueño', t: 'Ve y decide todo.', da: {} },
+  admin: { n: 'Administrativo', t: 'Clientes, cobros, gastos y documentos.', da: { todo: 1, contactos: 1, dinero: 1, docs: 1, califica: 1, agenda: 1, propone: 1, plantillas: 1, mispagos: 1 } },
+  productor: { n: 'Productor', t: 'Solo las fases que le asignes.', da: { propone: 1, mispagos: 1 } },
+  manager: { n: 'Mánager', t: 'Proyectos y contratos de los artistas que le marques.', da: { propone: 1, vecon: 1, contratos: 1, plantillas: 1, mispagos: 1 } },
 };
+// roles = uno o varios. art = artistas que lleva un mánager: números de ficha, 0 para el dueño como artista, o 'sello'. lado = 'artista' si el mánager es del artista y no lo paga Deities. x = 1 si ya no está.
+const persona1 = (id, n, roles, d, x = {}) => ({ id, n, roles, d, tel: '', mail: '', por: '', perm: {}, art: [], lado: '', est: [], h: [], x: 0, ...x });
 const EQUIPO0 = [
-  { id: 1, n: 'Simón Duarte', rol: 'dueno', d: 'Grabación, mezcla y máster' },
-  { id: 2, n: 'Elian Vega', rol: 'productor', d: 'Pistas' },
-  { id: 3, n: 'Nora Gil', rol: 'productor', d: 'Instrumentos y arreglos' },
-  { id: 5, n: 'Paula Mejía', rol: 'admin', d: 'Pagos y documentos' },
+  persona1(1, 'Simón Duarte', ['dueno'], 'Grabación, mezcla y máster', { tel: '300 000 0020' }),
+  persona1(2, 'Elian Vega', ['productor'], 'Pistas', { tel: '300 000 0021', est: [{ id: 1, v: 5, p: 2, c: 21, k: 'pista', t: 'La mandó antes de la fecha.', f: iso(-25), q: 1 }, { id: 2, v: 4, p: 3, c: 31, k: 'pista', t: '', f: iso(-8), q: 1 }] }),
+  persona1(3, 'Nora Gil', ['productor'], 'Instrumentos y arreglos', { tel: '300 000 0022', est: [{ id: 3, v: 4, p: 0, c: 0, k: '', t: 'Muy buen sonido.', f: iso(-9), q: 1 }] }),
+  persona1(5, 'Paula Mejía', ['admin'], 'Pagos y documentos', { tel: '300 000 0023', mail: 'paula@ejemplo.com' }),
+  persona1(6, 'Laura Peña', ['manager'], 'Mánager de Marea', { tel: '300 000 0009', lado: 'artista', art: ['1'] }),
+  persona1(7, 'Bruno Salas', ['manager'], 'Artistas del sello', { tel: '300 000 0024', art: ['sello'], est: [{ id: 4, v: 4, p: 0, c: 0, k: '', t: 'Responde rápido.', f: iso(-6), q: 5 }] }),
 ];
-// Los de siempre más los que agregue el dueño (S.equipox).
+const AREAS = () => [{ id: 1, n: 'Producción', jefe: 0, w: [2, 3] }, { id: 2, n: 'Administración y artistas', jefe: 5, w: [5, 7] }];
+// El equipo se guarda en S.equipo; EQUIPO apunta siempre a esas mismas fichas.
 const EQUIPO = [...EQUIPO0];
+function completarEquipo(s) {
+  if (!s.equipo) {
+    s.equipo = [...JSON.parse(JSON.stringify(EQUIPO0)), ...(s.equipox || []).map(w => persona1(w.id, w.n, [w.rol], w.d))]; s.areas = AREAS();
+    // Ejemplos de lo nuevo, solo si los proyectos de ejemplo siguen ahí.
+    const de = (id, n) => s.pro.find(p => p.id === id && p.n === n), f = (p, c, k) => p?.can.find(z => z.id === c)?.f.find(z => z.k === k), p1 = de(1, 'Luz de enero');
+    if (p1) { p1.docs.push(['Contrato', 'Acuerdo de lanzamiento', '', iso(-1), 'rev', 6]); s.agenda.push({ id: 98, tipo: 'sesion', reu: 1, gs: [1], prop: 6, p: 1, c: 0, k: '', t: 'Planear el lanzamiento', f: iso(7), a: 660, z: 720, lug: 'Videollamada', w: [1, 6], conf: 0 }); }
+    [[f(de(2, 'Norte propio'), 21, 'pista'), -25], [f(de(3, 'Cobertizo'), 31, 'pista'), -8, 1], [f(de(5, 'Volver temprano'), 51, 'pista'), -12], [f(de(10, 'Cuatro esquinas'), 101, 'pista'), -5]].forEach(([z, n, dev]) => { if (z?.st === 'ok') { z.env = z.f = z.f || iso(n); if (dev) z.dev = dev; } });
+  }
+  delete s.equipox;
+  s.equipo.forEach(w => { for (const [k, v] of Object.entries(persona1(0, '', ['productor'], ''))) if (w[k] === undefined) w[k] = v; });
+  s.plant = s.plant || [{ id: 1, n: 'Contrato de producción', d: 'Para clientes del estudio', u: '', f: iso(-20) }, { id: 2, n: 'Autorización de voz e imagen', d: 'Para artistas y colaboradores', u: '', f: iso(-20) }];
+  EQUIPO.splice(0, EQUIPO.length, ...s.equipo);
+}
+// Si la persona de siempre ya no está, la fase queda a nombre del dueño.
+const encDe = k => EQUIPO.some(w => w.id === FASES[k][1] && !w.x) ? FASES[k][1] : 1;
 
 // con = fase anterior con la que corre a la vez; vacío, espera a que termine todo lo anterior.
 function armarFases(claves) {
-  return ordenFases().filter(k => claves.includes(k) || k === 'ent').map(k => ({ k, st: 'pend', enc: [FASES[k][1]], lug: FASES[k][2], con: '', esp: '', nota: '' }));
+  return ordenFases().filter(k => claves.includes(k) || k === 'ent').map(k => ({ k, st: 'pend', enc: [encDe(k)], lug: FASES[k][2], con: '', esp: '', nota: '' }));
 }
 function armarCancion(id, n, claves, lista, hechas = 0, actual, extra = {}) {
   const f = armarFases(claves);
