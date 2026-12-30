@@ -440,6 +440,10 @@ input[type=date], input[type=time] { -webkit-appearance: none; appearance: none;
 dialog .barrap { margin: .3rem 0 .8rem; } dialog .tars1 { border-radius: var(--r-campo); } .detat { margin-top: .6rem; white-space: pre-line; overflow-wrap: anywhere; } dialog .acciones.grupos { margin: 0 0 .5rem; } dialog .acciones.grupos .btn { flex: none; min-height: 2.75rem; }
 @media (min-width: 70.01rem) { .semt .tar { grid-template-columns: 2.1rem minmax(0, 1fr); } .semt .tick svg { width: 1.35rem; height: 1.35rem; } .semt .tarb { padding: .6rem .4rem .6rem 0; font-size: .875rem; } .semt .tarb i, .semt .tars { font-size: .8125rem; } }
 
+.rev1 { display: grid; gap: .1rem; padding: .3rem 1.1rem .4rem; } .rev1 + .rev1 { border-top: 1px solid var(--linea); } .rev1 .tarb { padding: .6rem 0 .2rem; } .rev1.lista1 { background: color-mix(in srgb, var(--verde) 7%, var(--panel)); } .rev1 .est, .rev1 p { font-size: .9375rem; }
+.tocaest { display: flex; margin-left: -.55rem; } .tocaest button { display: grid; place-items: center; width: 2.9rem; height: 2.9rem; border-radius: 50%; color: var(--suave); } .tocaest svg { width: 1.8rem; height: 1.8rem; } .tocaest .si { color: var(--bronce); } .tocaest .si svg { fill: currentColor; }
+@media (min-width: 56rem) { .rev1 { grid-template-columns: minmax(0, 1fr) auto; column-gap: 1.5rem; } .rev1 > :not(.tarb, .tocaest) { grid-column: 1 / -1; } }
+
 /* Avisos */
 #campana { position: fixed; z-index: 25; top: .9rem; right: clamp(1.25rem, 3vw, 3rem); background: var(--relleno); color: var(--texto); }
 #campana b { position: absolute; top: -.2rem; right: -.3rem; min-width: 1.3rem; height: 1.3rem; padding: 0 .3rem; display: grid; place-items: center; border-radius: 99px; background: var(--c); color: var(--fondo); font-size: .75rem; font-weight: 700; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--fondo); }
