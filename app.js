@@ -49,7 +49,7 @@ MODULOS.splice(4, 0, ['contratos', 'Contratos', '<path d="M7 3h7l5 5v13H7zM14 3v
 const LISTOS = ['clientes', 'proyectos', 'tareas', 'calendario', 'finanzas', 'contratos', 'trabajadores'];
 const ASUME = ['Cliente', 'Disquera', 'Propio', 'Cortesía'], CLAVE = 'deities-gestor-1';
 
-let S, U = { vista: 'inicio', sel: 0, per: 0, ptab: 'Resumen', cq: '', linea: 'Todo', estado: 'todos', tab: 'Avance', yo: 1, abre: {}, can: 0, q: '', est: '', pago: '', asume: 'Todos', lista: 'Clientes', tra: 0, ttab: 'Resumen', tl: 'Equipo', trol: 'todos', ftab: 'Resumen', fmes: '', fq: '', cv: 'Semana', dia: '', tv: 'Hoy', tf: '', tqui: 0, test: '' };
+let S, U = { vista: 'inicio', sel: 0, per: 0, ptab: 'Resumen', cq: '', linea: 'Todo', estado: 'todos', tab: 'Avance', yo: 1, abre: {}, can: 0, q: '', est: '', pago: '', asume: 'Todos', lista: 'Clientes', tra: 0, ttab: 'Resumen', tl: 'Equipo', trol: 'todos', ftab: 'Resumen', fmes: '', fq: '', cv: 'Semana', dia: '', tv: 'Calendario', tcv: 'Mes', tdia: '', tqui: 0, tno: 0, tya: 0, arb: {} };
 const U0 = JSON.stringify(U);
 const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(S)); return true; } catch { return false; } };
 
@@ -146,7 +146,7 @@ const nada = t => `<p class="nada">${t}</p>`;
 const seg = (cls, l, v, a, lab) => `<div class="${cls} seg" role="group" aria-label="${lab}" style="--n:${l.length};--i:${l.indexOf(v)}">${l.map(t => `<button data-a="${a}" data-x="${t}" aria-pressed="${t === v}">${t}</button>`).join('')}</div>`;
 
 /* Volver: cada pantalla es un paso del historial del navegador, así sirven el botón y el gesto del celular. */
-const PASO = ['vista', 'sel', 'per', 'can', 'tab', 'ptab', 'lista', 'cv', 'dia', 'ftab', 'fmes', 'tra', 'ttab', 'tl', 'tv', 'tf', 'tqui'];
+const PASO = ['vista', 'sel', 'per', 'can', 'tab', 'ptab', 'lista', 'cv', 'dia', 'ftab', 'fmes', 'tra', 'ttab', 'tl', 'tv', 'tcv', 'tdia', 'tqui'];
 const clavePaso = u => u.vista + (u.vista === 'proyectos' ? u.sel : u.vista === 'trabajadores' ? u.tra : u.per), esRapida = u => u.vista === 'clientes' && u.per > 0;
 const titulo = u => u.vista === 'inicio' ? 'Inicio' : u.vista === 'ficha' ? nom(G(u.per)) || 'Clientes' : u.vista === 'clientes' ? u.lista : u.vista === 'trabajadores' && u.tra ? W(u.tra).n : u.vista === 'proyectos' ? (u.sel && P(u.sel)?.n) || 'Proyectos' : nomMod(MODULOS.find(m => m[0] === u.vista) || ['', 'Volver']);
 // Quien no ve cobros solo ve sus propios pagos, y un jefe de área solo ve su área.
@@ -453,7 +453,7 @@ function avisar(t, deshacer) {
   reloj = setTimeout(() => $('#aviso').innerHTML = '', 7000);
 }
 function cambio(fn, arriba) {
-  const antes = JSON.stringify(S), t = fn(); previo = antes; const bien = guardar();
+  const antes = JSON.stringify(S), t = fn(); ponReunion(S); previo = antes; const bien = guardar();
   const [m, up] = [].concat(t); pintar(up || arriba);
   if (!bien) avisar('Este navegador no pudo guardar el cambio. Se pierde al cerrar la página.', true); else if (m) avisar(m, true);
 }
@@ -471,7 +471,7 @@ const A = {
   nuevo: x => abrirDlg('nuevo|' + x), dlg: abrirDlg, cerrarDlg: () => $('#dlg').close(),
   ponercol: x => { const e = $('#f-n'); e.value = nom(G(x)); e.dispatchEvent(new Event('input', { bubbles: true })); },
   vercomo: () => { menu(false); $('#dlg').innerHTML = `${equis}<h2 id="dt">Ver como otra persona</h2><p class="suave">Comprueba qué ve cada quien antes de darle acceso.</p><div class="grupo" style="margin-top:1rem;display:grid;gap:.4rem">${activos().map(w => b('como', w.id, `<span style="flex:1;text-align:left">${w.n}</span><span class="suave">${esc(nomRol(w))}</span>`, 'btn hueco', `aria-pressed="${w.id === U.yo}" style="width:100%"`)).join('')}</div><div class="acciones">${b('cerrarDlg', '', 'Cerrar', 'btn hueco')}</div>`; D = null; $('#dlg').showModal(); },
-  como: x => { U.yo = +x; $('#aviso').innerHTML = ''; Object.assign(U, { est: '', pago: '', asume: 'Todos', q: '' }); const p = P(U.sel); if (p && !cans(p).some(c => c.id === U.can)) U.can = cans(p)[0]?.id || 0; U.tra = 0; Object.assign(U, { tqui: 0, test: '' }); if (!entra(U.vista)) U.vista = 'proyectos'; $('#dlg').close(); pintar(true); },
+  como: x => { U.yo = +x; $('#aviso').innerHTML = ''; Object.assign(U, { est: '', pago: '', asume: 'Todos', q: '' }); const p = P(U.sel); if (p && !cans(p).some(c => c.id === U.can)) U.can = cans(p)[0]?.id || 0; U.tra = 0; Object.assign(U, { tqui: 0, tno: 0 }); if (!entra(U.vista)) U.vista = 'proyectos'; $('#dlg').close(); pintar(true); },
   reiniciar: () => { menu(false); abrirDlg('reiniciar'); },
   deshacer: () => { if (!previo) return; S = JSON.parse(previo); previo = null; completar(S); guardar(); pintar(); avisar('Cambio deshecho'); },
   fst: x => { const [p, c, k, st] = x.split('|'); cambio(() => { const f = Fa(p, c, k); f.st = st; if (st === 'proc') f.esp = ''; else { f.nota = ''; f.env = iso(); } return { proc: 'Fase en proceso', aprobar: 'Enviada al dueño para aprobar' }[st]; }); },
