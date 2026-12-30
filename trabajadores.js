@@ -63,9 +63,9 @@ function rendimiento(w) {
 }
 function hojaRendimiento(w) {
   const m = rendimiento(w), pr = promedio(w), ta = cumplimiento(w);
-  const de = e => { const p = P(e.p), c = p && Cn(p, e.c); return !e.p ? 'En general' : p && c && cans(p).includes(c) ? `${FASES[e.k][0]} de ${esc(c.n)}` : FASES[e.k]?.[0] || 'Un trabajo'; };
+  const de = e => { const p = P(e.p), c = p && Cn(p, e.c); return e.ta ? `Tarea: ${esc(e.tn)}` : !e.p ? 'En general' : p && c && cans(p).includes(c) ? `${FASES[e.k][0]} de ${esc(c.n)}` : FASES[e.k]?.[0] || 'Un trabajo'; };
   return `<section><div class="gen rend"><div><b>${pr ? `${numE(pr)} de 5` : 'Sin estrellas todavía'}</b>${pr ? estre(pr) : ''}</div><p class="suave">${pr ? `Promedio de ${cuenta(w.est.length, 'calificación', 'calificaciones')}. ` : ''}Solo las ven el dueño y el jefe de su área.</p><div class="acciones">${puedeCal(w) ? b('dlg', `estrellas|${w.id}`, 'Calificar en general', 'btn ch lleno') : ''}</div></div>
-    ${enFases(w) || m.ok ? `<div class="cifras gen"><div><span>Fases aprobadas</span><b>${m.ok}</b></div><div><span>A tiempo</span><b>${m.con ? `${m.tiempo} de ${m.con}` : 'Sin datos'}</b></div><div><span>Devueltas</span><b>${m.dev}</b></div></div><p class="nota">A tiempo: enviadas antes de la fecha de entrega del proyecto. Devueltas: veces que hubo que corregir.</p>` : ''}${ta.n ? `<div class="cifras gen"><div><span>Tareas a tiempo</span><b>${ta.tiempo} de ${ta.n}</b></div><div><span>No completadas</span><b>${ta.no}</b></div></div>` : ''}</section>
+    ${enFases(w) || m.ok ? `<div class="cifras gen"><div><span>Fases aprobadas</span><b>${m.ok}</b></div><div><span>A tiempo</span><b>${m.con ? `${m.tiempo} de ${m.con}` : 'Sin datos'}</b></div><div><span>Devueltas</span><b>${m.dev}</b></div></div><p class="nota">A tiempo: enviadas antes de la fecha de entrega del proyecto. Devueltas: veces que hubo que corregir.</p>` : ''}${ta.n ? `<div class="cifras gen"><div><span>Tareas a tiempo</span><b>${ta.tiempo} de ${ta.n}</b></div><div><span>No completadas</span><b>${ta.no}</b></div><div><span>A repetir</span><b>${ta.re}</b></div></div>` : ''}</section>
   ${seccion('Calificaciones', '', '', w.est.length ? `<ul class="lista">${[...w.est].sort((a, z) => z.f.localeCompare(a.f) || z.id - a.id).map(e => `<li>${estre(e.v)}<span class="der suave">${hace(e.f)}</span><b class="ancho">${de(e)}</b>${e.t ? `<span class="ancho">${esc(e.t)}</span>` : ''}<span class="suave ancho">${e.q === U.yo ? 'La pusiste tú' : `De ${W(e.q).n}`}</span>${e.q === U.yo || R().aprueba ? `<span class="enls ancho">${e.q === U.yo ? b('dlg', `estrellas|${w.id}|${e.id}`, 'Cambiar', 'enl') : ''}${b('quitaest', `${w.id}|${e.id}`, 'Quitar', 'enl')}</span>` : ''}</li>`).join('')}</ul>` : nada('Al aprobar una fase puedes ponerle estrellas, si quieres.'))}`;
 }
 // Debajo de una fase aprobada, para quien puede calificar.
@@ -90,7 +90,7 @@ function listaW() {
 }
 function vistaAreas() {
   const sin = activos().filter(w => w.id !== 1 && !areasDe(w).length);
-  return `<p class="suave explica">Cada área tiene un jefe. Ve a su gente, la califica con estrellas y le asigna tareas.</p>
+  return `<p class="suave explica">Cada área tiene un jefe. Ve a su gente, le reparte las tareas, las revisa y las califica con estrellas.</p>
   <div class="areas">${S.areas.map(a => { const j = a.jefe && W(a.jefe), l = a.w.map(W).filter(w => !w.x && w.id !== a.jefe); return `<section class="gen"><div><h2>${esc(a.n)}</h2>${b('dlg', `area|${a.id}`, 'Cambiar', 'btn ch hueco', `aria-label="Cambiar ${esc(a.n)}"`)}</div>
     ${j ? filaPer(j, 'Jefe de área') : `<p class="ojo">Sin jefe. Mientras tanto te encargas tú.</p>`}${l.map(w => filaPer(w, nomRol(w))).join('')}${!j && !l.length ? '<p class="suave">Todavía no tiene a nadie.</p>' : ''}</section>`; }).join('') || nada('Crea la primera área.')}</div>${sin.length ? `<p class="nota">Sin área: ${esc(juntar(sin.map(w => w.n)))}.</p>` : ''}`;
 }
@@ -101,7 +101,7 @@ function miArea() {
   const l = miGente(), s = l.find(w => w.id === U.tra);
   if (s) return cabeza() + `<div class="ficha"><div class="portada">${foto(s)}<div class="txt"><h1>${esc(s.n)}</h1><div class="datos"><span class="suave">${esc(nomRol(s))}, ${esc(bajo(s.d))}</span></div></div></div><div class="hoja fin1">${hojaRendimiento(s)}</div></div>`;
   U.tra = 0;
-  return cabeza() + `<div class="cab"><h1>Mi área</h1></div><p class="suave explica">Aquí ves a tu gente y la puedes calificar.</p><p class="acciones" style="margin-bottom:1.1rem">${b('dlg', 'tarea', svg(I.mas) + 'Asignar tarea', 'btn ch lleno')}${b('ir', 'tareas', 'Ver las tareas')}</p>${S.areas.filter(a => a.jefe === U.yo).map(a => seccion(esc(a.n), '', '', a.w.some(id => l.some(w => w.id === id)) ? `<ul class="lista">${l.filter(w => a.w.includes(w.id)).map(w => `<li><button class="persona ancho" data-a="vertra" data-x="${w.id}">${foto(w)}<span><b>${esc(w.n)}</b><i>${esc(w.d)}</i></span>${promedio(w) ? estre(promedio(w), 1) : '<span class="suave">Sin estrellas</span>'}${svg(I.der)}</button></li>`).join('')}</ul>` : nada('Todavía no hay nadie más en esta área.'))).join('')}`;
+  return cabeza() + `<div class="cab"><h1>Mi área</h1></div><p class="suave explica">Aquí ves a tu gente y la puedes calificar.</p><p class="acciones" style="margin-bottom:1.1rem">${b('dlg', 'tarea', svg(I.mas) + 'Asignar tarea', 'btn ch lleno')}${b('ir', 'tareas', 'Ver las tareas')}${porRevisarT().length ? b('aviso', 'tr/', 'Revisar tareas') : ''}</p>${S.areas.filter(a => a.jefe === U.yo).map(a => seccion(esc(a.n), '', '', a.w.some(id => l.some(w => w.id === id)) ? `<ul class="lista">${l.filter(w => a.w.includes(w.id)).map(w => `<li><button class="persona ancho" data-a="vertra" data-x="${w.id}">${foto(w)}<span><b>${esc(w.n)}</b><i>${esc(w.d)}</i></span>${promedio(w) ? estre(promedio(w), 1) : '<span class="suave">Sin estrellas</span>'}${svg(I.der)}</button></li>`).join('')}</ul>` : nada('Todavía no hay nadie más en esta área.'))).join('')}`;
 }
 
 /* Ficha */

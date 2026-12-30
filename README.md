@@ -14,7 +14,7 @@ Verla: https://david-silvadev.github.io/gestor-demo/
 - `trabajadores.js`: equipo, roles, permisos, áreas, mánagers con sus artistas y estrellas de rendimiento. Los permisos solo se simulan con "Ver como": sin servidor no protegen nada.
 - `contratos.js`: plantillas y contratos que un mánager sube y el dueño aprueba.
 - `productor.js`: proyectos que crea un productor con sus fases y sin precios, y el historial propio en PDF.
-- `tareas.js`: tareas por día, semana, mes o proyecto, con partes, tiempos, repeticiones y registro de lo no completado. Las fases de una canción no se copian aquí.
+- `tareas.js`: tareas por día, semana, mes o proyecto, con partes, tiempos, repeticiones, registro de lo no completado y revisión semanal con estrellas. Las fases de una canción no se copian aquí.
 - `estilo.css`: apariencia.
 
 Al publicar, sube el número `?v=` en `index.html`.
