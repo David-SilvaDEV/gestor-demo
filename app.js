@@ -50,7 +50,8 @@ const LISTOS = ['clientes', 'proyectos', 'tareas', 'calendario', 'finanzas', 'co
 const ASUME = ['Cliente', 'Disquera', 'Propio', 'Cortesía'], CLAVE = 'deities-gestor-1';
 
 let S, U = { vista: 'inicio', sel: 0, per: 0, ptab: 'Resumen', cq: '', linea: 'Todo', estado: 'todos', tab: 'Avance', yo: 1, abre: {}, can: 0, q: '', est: '', pago: '', asume: 'Todos', lista: 'Clientes', tra: 0, ttab: 'Resumen', tl: 'Equipo', trol: 'todos', ftab: 'Resumen', fmes: '', fq: '', cv: 'Semana', dia: '', tv: 'Hoy', tf: '', tqui: 0, test: '' };
-const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch {} };
+const U0 = JSON.stringify(U);
+const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(S)); return true; } catch { return false; } };
 
 // Completa lo que falte, también en datos guardados antes de que existieran la cortesía por partes y las fases a la vez.
 // Mezcla y máster eran un solo servicio, y los servicios se guardaban por proyecto. Ahora van por separado y en cada canción.
@@ -184,6 +185,7 @@ function pintar(arriba) {
   $('#nav').innerHTML = [['inicio', 'Inicio', '<path d="M4 11 12 4l8 7v9h-5.500v-5.500h-5V20H4z"/>'], ...modulos()].map(m => `<button data-a="ir" data-x="${m[0]}" title="${nomMod(m)}" ${m[0] === (U.vista === 'ficha' ? 'clientes' : U.vista) ? 'aria-current="page"' : ''}>${svg(m[2])}<span>${['finanzas', 'trabajadores'].includes(m[0]) ? nomMod(m) : m[1].split(' ')[0]}</span>${['inicio', ...LISTOS].includes(m[0]) ? '' : '<small>Pronto</small>'}</button>`).join('');
   const modo = document.documentElement.dataset.modo;
   $('#pie').innerHTML = b('vercomo', '', svg(I.ojo) + '<span>Ver como otra persona</span>', 'btn hueco', 'title="Ver como otra persona"') +
+    (yo().id === 1 ? b('reiniciar', '', svg('<path d="M4.500 12a7.500 7.500 0 1 0 2.300-5.400L4.500 9M4.500 4.500V9H9"/>') + '<span>Reiniciar los datos</span>', 'btn hueco', 'title="Reiniciar los datos"') : '') +
     `<div class="modo seg" role="group" aria-label="Apariencia" style="--i:${modo === 'claro' ? 0 : 1}"><button data-a="modo" data-x="claro" aria-pressed="${modo === 'claro'}">${svg('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400"/>')}<span>Claro</span></button><button data-a="modo" data-x="oscuro" aria-pressed="${modo === 'oscuro'}">${svg('<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/>')}<span>Oscuro</span></button></div><small>por Deities Labs</small>`;
   anotarPaso();
   $('#arriba').innerHTML = U.vista === 'inicio' ? '<div class="logo"><img src="logo-ds.webp" alt="">DEITIES</div>' : b('atras', '', svg(I.izq) + `<span>${esc(rotulo())}</span>`, 'volver');
@@ -403,6 +405,10 @@ const DLG = {
     go(d) { const v = numero(d.get('v')); if (!v) throw 'Escribe el valor.'; p.pagos.push({ w: +d.get('w'), v, p: 0, hs: [] }); return 'Pago fijo guardado'; } }; },
   espera: (id, ci, k) => ({ t: '¿Qué está esperando?', s: 'El proyecto se verá en amarillo hasta que llegue.', ok: 'Poner en espera', h: ops('o', 'Lo más común', ['Voces', 'Instrumentos', 'Letra', 'Referencia', 'Otra cosa'], 'Voces') + campo('t', 'Detalle (opcional)'),
     go(d) { const o = d.get('o'), t = d.get('t').trim(); if (o === 'Otra cosa' && !t) throw 'Escribe qué falta.'; const f = Fa(id, ci, k); f.st = 'espera'; f.esp = o === 'Otra cosa' ? t : t ? `${o}, ${t}` : o; return 'Quedó en espera'; } }),
+  // Las fases que se agregaron desde Servicios viven también en FASES, y hay que quitarlas aparte.
+  reiniciar: () => ({ t: 'Reiniciar los datos', s: 'Se borra todo lo que hayas anotado o cambiado en este aparato, en todos los módulos, y vuelven los datos de ejemplo del comienzo.', ok: 'Borrar y reiniciar', h: '', go() {
+    Object.keys(S.fasesx).forEach(k => delete FASES[k]); EQUIPO.splice(0, EQUIPO.length, ...EQUIPO0); S = completar(semilla());
+    Object.assign(U, JSON.parse(U0), { plegada: U.plegada }); return ['Volvieron los datos de ejemplo', true]; } }),
   devolver: (id, ci, k) => ({ t: 'Devolver ' + FASES[k][0].toLowerCase(), s: 'La persona encargada verá tu comentario.', ok: 'Devolver', h: '<label>¿Qué hay que cambiar?<textarea class="campo" name="t" id="f-t" rows="3" required></textarea></label>', go(d) { const f = Fa(id, ci, k); f.st = 'proc'; f.dev = (f.dev || 0) + 1; f.nota = d.get('t').trim(); return 'Fase devuelta con tu comentario'; } }),
   encargados: (id, ci, k) => { const c = Cn(P(id), ci), f = Fa(id, ci, k), prev = k === 'ent' ? [] : c.f.slice(0, c.f.indexOf(f)); return { t: 'Organizar ' + min(k), ok: 'Guardar',
     h: '<fieldset><legend>¿Quién la hace?</legend>' + activos(...f.enc).filter(w => enFases(w) || f.enc.includes(w.id)).map(w => `<label class="w"><input type="checkbox" name="w" id="f-w${w.id}" value="${w.id}" ${f.enc.includes(w.id) ? 'checked' : ''}><span>${w.n}<i>${w.d}</i></span></label>`).join('') + '</fieldset>' + (k === 'ent' ? '' : ops('lug', '¿Dónde?', [...LUGARES, ['', 'Sin definir']], f.lug)) +
@@ -447,8 +453,9 @@ function avisar(t, deshacer) {
   reloj = setTimeout(() => $('#aviso').innerHTML = '', 7000);
 }
 function cambio(fn, arriba) {
-  const antes = JSON.stringify(S), t = fn(); previo = antes; guardar();
-  const [m, up] = [].concat(t); pintar(up || arriba); if (m) avisar(m, true);
+  const antes = JSON.stringify(S), t = fn(); previo = antes; const bien = guardar();
+  const [m, up] = [].concat(t); pintar(up || arriba);
+  if (!bien) avisar('Este navegador no pudo guardar el cambio. Se pierde al cerrar la página.', true); else if (m) avisar(m, true);
 }
 const A = {
   ir: x => { Object.assign(U, { vista: x, sel: 0, per: 0, tra: 0 }); menu(false); pintar(true); },
@@ -463,9 +470,9 @@ const A = {
   tab: x => { U.tab = x; pintar(); }, can: x => { U.can = U.can === +x ? 0 : +x; pintar(); },
   nuevo: x => abrirDlg('nuevo|' + x), dlg: abrirDlg, cerrarDlg: () => $('#dlg').close(),
   ponercol: x => { const e = $('#f-n'); e.value = nom(G(x)); e.dispatchEvent(new Event('input', { bubbles: true })); },
-  vercomo: () => { menu(false); $('#dlg').innerHTML = `${equis}<h2 id="dt">Ver como otra persona</h2><p class="suave">Comprueba qué ve cada quien antes de darle acceso.</p><div class="grupo" style="margin-top:1rem;display:grid;gap:.4rem">${activos().map(w => b('como', w.id, `<span style="flex:1;text-align:left">${w.n}</span><span class="suave">${esc(nomRol(w))}</span>`, 'btn hueco', `aria-pressed="${w.id === U.yo}" style="width:100%"`)).join('')}</div><div class="acciones">${b('reiniciar', '', 'Reiniciar los datos', 'btn hueco')}${b('cerrarDlg', '', 'Cerrar', 'btn hueco')}</div>`; D = null; $('#dlg').showModal(); },
+  vercomo: () => { menu(false); $('#dlg').innerHTML = `${equis}<h2 id="dt">Ver como otra persona</h2><p class="suave">Comprueba qué ve cada quien antes de darle acceso.</p><div class="grupo" style="margin-top:1rem;display:grid;gap:.4rem">${activos().map(w => b('como', w.id, `<span style="flex:1;text-align:left">${w.n}</span><span class="suave">${esc(nomRol(w))}</span>`, 'btn hueco', `aria-pressed="${w.id === U.yo}" style="width:100%"`)).join('')}</div><div class="acciones">${b('cerrarDlg', '', 'Cerrar', 'btn hueco')}</div>`; D = null; $('#dlg').showModal(); },
   como: x => { U.yo = +x; $('#aviso').innerHTML = ''; Object.assign(U, { est: '', pago: '', asume: 'Todos', q: '' }); const p = P(U.sel); if (p && !cans(p).some(c => c.id === U.can)) U.can = cans(p)[0]?.id || 0; U.tra = 0; Object.assign(U, { tqui: 0, test: '' }); if (!entra(U.vista)) U.vista = 'proyectos'; $('#dlg').close(); pintar(true); },
-  reiniciar: () => { $('#dlg').close(); cambio(() => { EQUIPO.splice(0, EQUIPO.length, ...EQUIPO0); S = completar(semilla()); Object.assign(U, { sel: 0, per: 0, abre: {}, can: 0 }); return 'Datos de ejemplo restaurados'; }); },
+  reiniciar: () => { menu(false); abrirDlg('reiniciar'); },
   deshacer: () => { if (!previo) return; S = JSON.parse(previo); previo = null; completar(S); guardar(); pintar(); avisar('Cambio deshecho'); },
   fst: x => { const [p, c, k, st] = x.split('|'); cambio(() => { const f = Fa(p, c, k); f.st = st; if (st === 'proc') f.esp = ''; else { f.nota = ''; f.env = iso(); } return { proc: 'Fase en proceso', aprobar: 'Enviada al dueño para aprobar' }[st]; }); },
   fok: x => { const [p, c, k] = x.split('|'); cambio(() => { const f = Fa(p, c, k), mz = Cn(P(p), c).mez; if (k === 'mez' && mz.length && !mz.some(m => m[2])) mz[mz.length - 1][2] = true; f.st = 'ok'; f.f = iso(); f.nota = f.esp = ''; const s = actual(Cn(P(p), c)); return `${FASES[k][0]} aprobada. ${s.st === 'pend' ? 'Sigue' : 'Falta'} ${min(s.k)}`; }); pedirEstrellas(p, c, k); },

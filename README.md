@@ -1,6 +1,6 @@
 # Demostración del Gestor Deities
 
-Maqueta navegable con datos inventados. Funcionan Clientes, Proyectos, Tareas, Calendario, Contratos, Finanzas y Trabajadores, conectados entre sí. No tiene servidor ni base de datos: lo que se cambia queda solo en el navegador de quien la usa, y se reinicia desde "Ver como otra persona".
+Maqueta navegable con datos inventados. Funcionan Clientes, Proyectos, Tareas, Calendario, Contratos, Finanzas y Trabajadores, conectados entre sí. No tiene servidor ni base de datos: lo que se cambia queda solo en el navegador de quien la usa, y el dueño lo reinicia con "Reiniciar los datos", al final del menú.
 
 Verla: https://david-silvadev.github.io/gestor-demo/
 
