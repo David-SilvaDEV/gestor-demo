@@ -421,6 +421,7 @@ input[type=date], input[type=time] { -webkit-appearance: none; appearance: none;
 @media (max-width: 55.99rem) { .tfila { grid-template-columns: minmax(0, 1fr) auto; } } @media (max-width: 30rem) { .tfila { grid-template-columns: minmax(0, 1fr); } .tst { padding-left: 3.65rem; font-size: .875rem; } .tst:empty { display: none; } }
 
 /* Proyecto creado por un productor */
+.entp.diarev { margin: 0; background: var(--panel); }
 .entp.nuevop { background: color-mix(in srgb, var(--lila) 14%, var(--panel)); } p.nuevop { margin: 0 0 1.1rem; }
 @media (min-width: 40.01rem) { .cab > .btn + .btn { margin-left: -.4rem; } .cab:has(> .btn + .btn) h1 { margin-right: auto; } }
 

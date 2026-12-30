@@ -2,7 +2,7 @@
 // g = plazo: dia | sem | mes, y f = el primer día de ese plazo. pa = tarea grande de la que es parte. w = quiénes la hacen, q = quién la creó.
 // Si no se hizo a tiempo queda "No completada" donde estaba. Al pasarla se crea otra: sig apunta a la nueva y ant a la de antes.
 // rep = se repite (dia | sem | mes) y ser une las repeticiones. min = tiempo estimado en minutos. vis = quiénes ya la abrieron.
-// rev = ya la revisó el dueño o el jefe de área. meta = tarea grande a la que ayuda una tarea propia: no es una parte, así que no la termina. Las estrellas no se guardan aquí, sino en la ficha de cada trabajador (w.est, con ta = la tarea), y el trabajador no las ve. re = la tarea nueva si se mandó a repetir; en la nueva, de = la de antes y nota = qué hay que corregir.
+// rev = ya la revisó el dueño o el jefe de área. meta = tarea grande a la que ayuda una tarea propia: no es una parte, así que no la termina. imp = cómo se revisa: 1 con estrellas, -1 pequeña, 0 según su tamaño. S.revd = día de revisión, 0 es lunes. Las estrellas no se guardan aquí, sino en la ficha de cada trabajador (w.est, con ta = la tarea), y el trabajador no las ve. re = la tarea nueva si se mandó a repetir; en la nueva, de = la de antes y nota = qué hay que corregir.
 const ESTT = { pend: ['Por hacer', EST.pend[1]], proc: ['En curso', EST.proc[1]], ok: ['Terminada', EST.ok[1]], tarde: ['No completada', EST.tarde[1]] };
 const VISTAST = ['Hoy', 'Semana', 'Mes', 'Proyectos'], MOTIVOS = ['Faltó tiempo', 'Faltaba algo de otra persona', 'Salió algo más urgente', 'Otra cosa'];
 
@@ -51,7 +51,7 @@ const abiertasT = w => S.tareas.filter(t => t.w.includes(w.id) && sinHacer(t));
 const cumplimiento = w => { const l = hojasT(S.tareas.filter(t => t.w.includes(w.id) && !propiaT(t) && (t.st === 'ok' || vencida(t)))); return { n: l.length, tiempo: l.filter(t => t.st === 'ok' && t.fin <= finT(t)).length, no: l.filter(t => t.st !== 'ok').length, re: l.filter(t => t.re).length }; };
 
 /* Cambios */
-const nuevaT = (s, x) => { const t = { d: '', w: [], q: 1, g: 'dia', f: iso(), p: 0, cl: 0, pri: 0, min: 0, st: 'pend', fin: '', por: 0, pa: 0, ant: 0, sig: 0, mot: '', rep: '', ser: 0, rd: 0, cr: iso(), vis: [], rev: 0, re: 0, de: 0, nota: '', meta: 0, ...x, id: ++s.n }; s.tareas.push(t); return t; };
+const nuevaT = (s, x) => { const t = { d: '', w: [], q: 1, g: 'dia', f: iso(), p: 0, cl: 0, pri: 0, min: 0, st: 'pend', fin: '', por: 0, pa: 0, ant: 0, sig: 0, mot: '', rep: '', ser: 0, rd: 0, cr: iso(), vis: [], rev: 0, re: 0, de: 0, nota: '', meta: 0, imp: 0, ...x, id: ++s.n }; s.tareas.push(t); return t; };
 // Una tarea grande se termina cuando terminan sus partes, y se reabre si una se reabre.
 function alDia(t) {
   if (!t || t.sig) return; const l = vivasT(t);
@@ -100,7 +100,7 @@ function completarTareas(s) {
     // Lo de hace más de una semana ya está revisado; lo demás espera la revisión.
     s.tareas.filter(t => t.st === 'ok' && t.fin < masDias(L, -7)).forEach((t, i) => { t.rev = { f: t.fin, q: 1 }; if (!i) s.equipo.find(w => w.id === t.w[0])?.est.push({ id: ++s.n, v: 4, t: 'Quedó bien ordenado.', f: t.fin, p: 0, c: 0, k: '', q: 1, ta: t.id, tn: t.n }); });
   }
-  repetirT(s);
+  s.revd = s.revd ?? 4; repetirT(s);
 }
 
 /* Revisión de la semana: el dueño, o el jefe con su gente, califica lo terminado y, si hace falta, lo manda a repetir */
@@ -109,6 +109,11 @@ const revisor = () => !!R().aprueba || !!miGente().length, revisaT = t => seRevi
 // Si el jefe revisó una tarea en la que también trabajó, al dueño le sigue faltando revisarla.
 const faltaRev = t => !t.re && (!t.rev || (!!R().aprueba && t.rev.q !== U.yo && t.w.includes(t.rev.q))), porRevisarT = () => S.tareas.filter(t => revisaT(t) && faltaRev(t));
 const marcaRev = t => { if (!t.rev || faltaRev(t)) t.rev = { f: iso(), q: U.yo }; };
+// Lo pequeño se aprueba junto y sin estrellas: hasta una hora, o de un solo día si no se sabe cuánto toma. Lo urgente y lo que se repitió por correcciones va con estrellas.
+const chicaT = t => t.imp ? t.imp < 0 : !t.pri && !t.nota && (t.min ? t.min <= 60 : t.g === 'dia');
+const DIASR = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'], losDias = n => `los ${DIASR[n]}${n > 4 ? 's' : ''}`;
+// El último día de revisión que ya llegó, contando hoy. Lo terminado hasta ese día es lo que se recuerda.
+const corteRev = () => masDias(iso(), -((numDia(iso()) - S.revd + 7) % 7));
 const estsT = t => t.w.map(W).filter(w => EQUIPO.includes(w) && puedeCal(w)).flatMap(w => w.est.filter(e => e.ta === t.id));
 const miEst = t => estsT(t).find(e => e.q === U.yo);
 const tocaEst = t => { const v = miEst(t)?.v || 0; return `<div class="tocaest" role="group" aria-label="Estrellas para ${esc(t.n)}">${[1, 2, 3, 4, 5].map(i => `<button type="button" class="${i <= v ? 'si' : ''}" data-a="tcal" data-x="${t.id}|${i}" aria-pressed="${i === v}" aria-label="${cuenta(i, 'estrella', 'estrellas')}">${svg(ESTRELLA)}</button>`).join('')}</div>`; };
@@ -119,8 +124,8 @@ function filaRev(t) {
 }
 function tRevisar() {
   // Lo que se revisa hoy se queda en su sitio, para que la lista no salte mientras se califica.
-  const h = iso(), hoy = t => t.rev?.f === h && t.rev.q === U.yo, l = S.tareas.filter(t => revisaT(t) && (faltaRev(t) || hoy(t))).sort((a, z) => a.fin.localeCompare(z.fin) || a.id - z.id), falta1 = porRevisarT().length, sem = [...new Set(l.map(t => lunes(t.fin)))], ya = S.tareas.filter(t => revisaT(t) && !faltaRev(t) && !hoy(t) && t.fin >= iso(-60)).sort((a, z) => z.fin.localeCompare(a.fin));
-  return `<div class="hojat"><p class="suave">${falta1 ? `${cuenta(falta1, 'tarea espera', 'tareas esperan')} tu revisión. Toca las estrellas para calificar. Quien la hizo no las ve.` : 'Ya revisaste todo.'}</p>${sem.map(L => `<section><div class="sub"><h2>Terminadas ${plazoT('sem', L).replace(/^la semana del/, 'del')}</h2></div><ul class="tars1">${l.filter(t => lunes(t.fin) === L).map(filaRev).join('')}</ul></section>`).join('')}${ya.length ? `<details class="quit"><summary>Revisadas antes (${ya.length})</summary><ul class="tars1">${ya.map(filaRev).join('')}</ul></details>` : ''}</div>`;
+  const h = iso(), hoy = t => t.rev?.f === h && t.rev.q === U.yo, l = S.tareas.filter(t => revisaT(t) && !chicaT(t) && (faltaRev(t) || hoy(t))).sort((a, z) => a.fin.localeCompare(z.fin) || a.id - z.id), falta1 = porRevisarT().length, ch = ordenT(porRevisarT().filter(chicaT)), sem = [...new Set(l.map(t => lunes(t.fin)))], ya = S.tareas.filter(t => revisaT(t) && !faltaRev(t) && (chicaT(t) || !hoy(t)) && t.fin >= iso(-60)).sort((a, z) => z.fin.localeCompare(a.fin));
+  return `<div class="hojat"><div class="entp diarev"><span>Se revisa ${losDias(S.revd)}${corteRev() === h ? '. Es hoy' : ''}</span>${R().aprueba ? b('dlg', 'diarev', 'Cambiar día') : ''}</div><p class="suave">${falta1 ? `${cuenta(falta1, 'tarea espera', 'tareas esperan')} tu revisión.${l.some(faltaRev) ? ' Toca las estrellas para calificar. Quien la hizo no las ve.' : ''}` : 'Ya revisaste todo.'}</p>${ch.length ? `<section><div class="sub"><h2>Pequeñas</h2>${b('trevtodas', '', ch.length > 1 ? `Aprobar las ${ch.length} juntas` : 'Aprobar', 'btn ch lleno')}<p>Van sin estrellas. Si una merece calificación, toca Con estrellas.</p></div><ul class="tars1">${ch.map(t => `<li class="rev1"><button type="button" class="tarb" data-a="vert" data-x="${t.id}"><b>${esc(t.n)}</b><i>${esc(`${quienesT(t)}. ${situaT(t)}`)}</i></button><div class="enls">${b('timp', t.id, 'Con estrellas', 'enl')}${b('dlg', `rehacer|${t.id}`, 'Mandar a repetir', 'enl')}</div></li>`).join('')}</ul></section>` : ''}${sem.map(L => `<section><div class="sub"><h2>Terminadas ${plazoT('sem', L).replace(/^la semana del/, 'del')}</h2></div><ul class="tars1">${l.filter(t => lunes(t.fin) === L).map(filaRev).join('')}</ul></section>`).join('')}${ya.length ? `<details class="quit"><summary>Revisadas antes (${ya.length})</summary><ul class="tars1">${ya.map(filaRev).join('')}</ul></details>` : ''}</div>`;
 }
 
 /* Piezas */
@@ -143,7 +148,7 @@ function tareas() {
   if (U.tv === 'Revisar' && revisor()) return cabeza() + `<div class="cab"><h1>Revisar tareas</h1>${b('tv', 'Semana', 'Ver todas las tareas', 'btn hueco')}</div>${tRevisar()}`;
   const pr = porRevisarT().length, v = VISTAST.includes(U.tv) ? U.tv : 'Hoy', l = deFiltro(tareas0()), m = manda();
   return cabeza() + `<div class="cab"><h1>Tareas</h1><div class="acciones cals">${m ? b('dlg', 'tarea', svg(I.mas) + 'Asignar tarea', 'btn lleno') : ''}${b('dlg', 'tarea|mia', svg(I.mas) + 'Para mí', m ? 'btn hueco' : 'btn lleno', 'aria-label="Nueva tarea para mí"')}</div></div>
-  ${pr ? `<div class="entp nuevop"><span>${cuenta(pr, 'tarea terminada', 'tareas terminadas')} por revisar</span>${b('tv', 'Revisar', 'Revisar', 'btn ch lleno')}</div>` : ''}
+  ${pr ? `<div class="entp nuevop"><span>${cuenta(pr, 'tarea terminada', 'tareas terminadas')} por revisar, ${losDias(S.revd)}</span>${b('tv', 'Revisar', 'Revisar', 'btn ch lleno')}</div>` : ''}
   <div class="vistast">${seg('tabs', VISTAST, v, 'tv', 'Ver tareas por')}</div>
   ${m ? `<div class="estados" role="group" aria-label="De quién">${[[0, 'Todos'], ...asignables().map(w => [w.id, w.id === U.yo ? 'Mías' : esc(w.n.split(' ')[0])])].map(([id, n]) => `<button data-a="tqui" data-x="${id}" aria-pressed="${U.tqui === id}">${n}<span>${tareas0().filter(t => sinHacer(t) && !vivasT(t).length && (!id || t.w.includes(id))).length}</span></button>`).join('')}</div>` : ''}
   <div class="clave"><button class="plegar" data-a="clave" data-x="" aria-expanded="${!U.plegada}"><span>Colores y símbolos</span>${svg(I.der)}</button>${U.plegada && !U.test ? '' : `<div class="activos">${Object.entries(ESTT).filter(([k]) => !U.plegada || k === U.test).map(([k, x]) => b('test', k, svg(x[1]) + x[0], 'chip c-' + k, `aria-pressed="${U.test === k}"`)).join('')}</div>`}</div>
@@ -190,8 +195,8 @@ const txtTareas = () => { const l = misDeHoy(), no = l.filter(vencida).length, s
 // En el calendario solo salen las propias que tienen día.
 const tareasDia = f => S.tareas.filter(t => t.g === 'dia' && t.f === f && !t.sig && t.w.includes(U.yo)).map(t => ({ tipo: 'tarea', a: -1, z: -1, f, t: t.n, s: situaT(t), id: t.id }));
 function avisosTar(pon) {
-  const viejas = porRevisarT().filter(t => t.fin < lunes(iso())).length;
-  if (viejas) pon('aprobar', 1, 'Revisa las tareas de la semana', `${cuenta(viejas, 'terminada', 'terminadas')} sin revisar`, 'tr', '', LISTA_T);
+  const viejas = porRevisarT().filter(t => t.fin <= corteRev()).length, dr = corteRev() === iso();
+  if (viejas) pon('aprobar', 1, dr ? 'Hoy toca revisar las tareas' : `Falta la revisión del ${DIASR[S.revd]}`, `${cuenta(viejas, 'terminada', 'terminadas')} sin revisar`, 'tr', '', LISTA_T);
   const h = iso(), l = tareas0(), tarde = t => sinHacer(t) && vencida(t), n1 = id => W(id).n.split(' ')[0];
   for (const t of l) {
     const x = 't' + t.id, mia = t.w.includes(U.yo), cuida = !mia && (editaT(t) || deMiGente(t)), s = mayus(plazoT(t.g, t.f)), pa = t.pa && Ta(t.pa);
@@ -238,7 +243,7 @@ function formTarea(t, mia, g0, f0, v0, m0) {
     h: campo('n', '¿Qué hay que hacer?', `required value="${esc(t?.n || '')}"`) + (mets.length ? elige('meta', '¿Para qué meta es? (opcional)', [['', 'Ninguna'], ...mets.map(z => [z.id, z.n])], me1 || '') : '') + (solo ? '' : `<fieldset><legend>¿Quién la hace?</legend>${ars.length ? `<div class="acciones grupos">${ars.map(a => b('tarea1', a.id, `Todos en ${esc(a.n)}`, 'btn ch hueco')).join('')}</div>` : ''}${casillas('w', pers.map(id => [id, id === U.yo ? 'Yo' : W(id).n, esc(id === U.yo ? '' : nomRol(W(id)))]), w1)}</fieldset><div id="z-modo">${t ? '' : ops('modo', 'Son varios. ¿Cómo la hacen?', [['', 'Entre todos'], ['1', 'Cada quien la suya']], '')}</div>`) +
       ops('g', '¿Para cuándo?', [['dia', 'Un día'], ['sem', 'Una semana'], ['mes', 'Todo un mes']], g1) + `<div id="z-dia">${campo('fd', 'Día', `type="date" value="${g1 === 'dia' ? f1 : iso()}"`)}</div><div id="z-sem">${elige('fs', 'Semana', sems.map(f => [f, `${f === L ? 'Esta, d' : f === masDias(L, 7) ? 'La próxima, d' : 'D'}el ${tramo(f)}`]), g1 === 'sem' ? f1 : L)}</div><div id="z-mes">${elige('fm', 'Mes', meses.map(f => [f, mayus(mesLargo(f.slice(0, 7)))]), g1 === 'mes' ? f1 : M + '-01')}</div>` +
       cDur(t?.min) + ops('pri', 'Prioridad', [[0, 'Normal'], [1, 'Urgente']], t?.pri || 0) + (t ? '' : '<div id="z-div"><label class="w"><input type="checkbox" name="div" id="f-div"><span id="l-div"></span></label></div>') +
-      `<details ${t && (t.d || t.rep || v1) || v0 ? 'open' : ''}><summary>Proyecto, repetición y detalles</summary><label>¿De qué proyecto o cliente es?<select class="campo" name="v" id="f-v"><option value="">Ninguno</option>${pro.length ? `<optgroup label="Proyectos">${pro.map(p => opt('p' + p.id, `${p.n}, ${artista(p)}`)).join('')}</optgroup>` : ''}${R().contactos ? `<optgroup label="Clientes">${S.gente.filter(g => g.cli || g.pro).map(g => opt('c' + g.id, nom(g))).join('')}</optgroup>` : ''}</select></label>${t?.pa ? '' : `<div id="z-rep"></div><p class="nota" id="n-rept"></p>`}<label>Detalles<textarea class="campo" name="d" id="f-d" rows="3">${esc(t?.d || '')}</textarea></label></details>`,
+      `<details ${t && (t.d || t.rep || v1) || v0 ? 'open' : ''}><summary>Proyecto, repetición y detalles</summary><label>¿De qué proyecto o cliente es?<select class="campo" name="v" id="f-v"><option value="">Ninguno</option>${pro.length ? `<optgroup label="Proyectos">${pro.map(p => opt('p' + p.id, `${p.n}, ${artista(p)}`)).join('')}</optgroup>` : ''}${R().contactos ? `<optgroup label="Clientes">${S.gente.filter(g => g.cli || g.pro).map(g => opt('c' + g.id, nom(g))).join('')}</optgroup>` : ''}</select></label>${t?.pa ? '' : `<div id="z-rep"></div><p class="nota" id="n-rept"></p>`}${solo ? '' : ops('imp', '¿Cómo se revisa al terminar?', [['0', 'Según su tamaño'], ['1', 'Con estrellas'], ['-1', 'Es pequeña']], String(t?.imp || 0))}<label>Detalles<textarea class="campo" name="d" id="f-d" rows="3">${esc(t?.d || '')}</textarea></label></details>`,
     sync(f) {
       const E = f.elements, g = E.g.value, n = $$('[name=w]:checked', f).length; ['dia', 'sem', 'mes'].forEach(k => { $('#z-' + k).hidden = k !== g; });
       if ($('#z-modo')) $('#z-modo').hidden = !!t || n < 2;
@@ -249,7 +254,7 @@ function formTarea(t, mia, g0, f0, v0, m0) {
     go(d) {
       const n = d.get('n').trim(), w = solo ? t ? t.w : [U.yo] : d.getAll('w').map(Number), g = d.get('g'), f = inicioP(g, { dia: d.get('fd'), sem: d.get('fs'), mes: d.get('fm') }[g] || ''), v = d.get('v') || '', rep = d.get('rep') || '';
       if (!n) throw 'Escribe qué hay que hacer.'; if (!w.length) throw 'Elige quién la hace.'; if (!f) throw 'Elige el día.'; if (finP(g, f) < iso() && !(t && t.f === f && t.g === g)) throw 'Esa fecha ya pasó.';
-      const x = { n, w, g, f, min: +d.get('dur'), pri: +d.get('pri'), p: v[0] === 'p' ? +v.slice(1) : 0, cl: v[0] === 'c' ? +v.slice(1) : 0, d: d.get('d').trim(), rep, rd: rep === 'mes' && g === 'dia' ? +f.slice(8) : 0, ...(mets.length ? { meta: +d.get('meta') || 0 } : {}) }, mt = x.meta && Ta(x.meta);
+      const x = { n, w, g, f, min: +d.get('dur'), pri: +d.get('pri'), p: v[0] === 'p' ? +v.slice(1) : 0, cl: v[0] === 'c' ? +v.slice(1) : 0, d: d.get('d').trim(), rep, rd: rep === 'mes' && g === 'dia' ? +f.slice(8) : 0, ...(solo ? {} : { imp: +d.get('imp') || 0 }), ...(mets.length ? { meta: +d.get('meta') || 0 } : {}) }, mt = x.meta && Ta(x.meta);
       if (mt && !v) { x.p = mt.p; x.cl = mt.cl; }
       if (t) { const y = Ta(t.id); if (t.p && !v && !proT(t)) x.p = t.p; if (t.cl && !v && !cliT(t)) x.cl = t.cl; Object.assign(y, x, { ser: rep ? y.ser || y.id : y.ser }); y.vis = y.vis.filter(i => w.includes(i)); return 'Tarea guardada'; }
       const l = (w.length > 1 && d.get('modo') ? w.map(i => [i]) : [w]).map(i => { const y = nuevaT(S, { ...x, w: i, q: U.yo, vis: [U.yo] }); if (rep) y.ser = y.id; return y; });
@@ -266,6 +271,7 @@ Object.assign(DLG, {
       go(d) { const t = Ta(id), w = +d.get('w') ? [+d.get('w')] : [...t.w]; let n = 0; l.forEach((f, i) => d.get('l' + i).split('\n').map(x => x.trim()).filter(Boolean).forEach(x => { n++; nuevaT(S, { n: x, w: [...w], q: U.yo, g, f, pa: t.id, p: t.p, cl: t.cl, min: +d.get('dur'), vis: [U.yo] }); })); if (!n) throw 'Escribe al menos una parte.'; alDia(t); setTimeout(() => verTar(id)); return `${cuenta(n, 'parte agregada', 'partes agregadas')}`; } };
   },
   notat: (id, d) => { const t = Ta(id); return { t: 'Nota de la calificación', s: `${t.n}. Quien la hizo no la ve.`, ok: 'Guardar', h: `<label>Nota<textarea class="campo" name="t" id="f-t" rows="3" placeholder="Calidad, puntualidad, trato">${esc(miEst(t)?.t || '')}</textarea></label>`, go(x) { estsT(Ta(id)).filter(e => e.q === U.yo).forEach(e => { e.t = x.get('t').trim(); }); if (d) setTimeout(() => verTar(id)); return 'Nota guardada'; } }; },
+  diarev: () => ({ t: 'Día de revisión', s: 'Ese día la campana te recuerda lo que falta por revisar, a ti y a los jefes de área.', ok: 'Guardar', h: ops('n', '¿Qué día?', DIASR.map((x, i) => [String(i), mayus(x)]), String(S.revd)), go(d) { S.revd = +d.get('n'); return `Ahora se revisa ${losDias(S.revd)}`; } }),
   rehacer: id => {
     const t = Ta(id), L = lunes(iso()), pers = [...new Set([...t.w.filter(i => !W(i).x), ...asignables().map(w => w.id)])], varios = t.w.length > 1 && t.w.every(i => !W(i).x);
     return { t: 'Mandar a repetir', s: t.n, ok: 'Mandar a repetir', h: '<label>¿Qué hay que corregir?<textarea class="campo" name="t" id="f-t" rows="3" required></textarea></label>' + elige('w', '¿Quién la repite?', [...(varios ? [['', 'Los mismos']] : []), ...pers.map(i => [i, i === U.yo ? 'Yo' : `${W(i).n}${!varios && t.w.includes(i) ? ', quien la hizo' : ''}`])], varios ? '' : pers[0]) +
@@ -290,6 +296,8 @@ Object.assign(A, {
   tok: id => cambioT(() => { const t = Ta(id), si = t.st !== 'ok'; Object.assign(t, si ? { st: 'ok', fin: iso(), por: U.yo } : { st: 'pend', fin: '', por: 0, rev: 0 }); if (!si) t.w.map(W).forEach(w => { w.est = w.est.filter(e => e.ta !== t.id); }); const p = t.pa && Ta(t.pa), a = p && p.st; alDia(p); return si ? p && a !== 'ok' && p.st === 'ok' ? `Terminada, y con ella ${p.n}` : 'Tarea terminada' : 'Vuelve a estar por hacer'; }),
   // Las mismas estrellas de Trabajadores. Si la hicieron varios, valen para cada uno.
   tcal: x => { const [id, v] = x.split('|').map(Number); cambioT(() => { const t = Ta(id); t.w.map(W).filter(w => EQUIPO.includes(w) && puedeCal(w)).forEach(w => { const e = w.est.find(e => e.ta === id && e.q === U.yo); if (e) Object.assign(e, { v, f: iso() }); else w.est.push({ id: nuevoId(), v, t: '', f: iso(), p: 0, c: 0, k: '', q: U.yo, ta: id, tn: t.n }); }); marcaRev(t); return `${cuenta(v, 'estrella', 'estrellas')} para ${juntar(t.w.map(W).filter(w => EQUIPO.includes(w) && puedeCal(w)).map(w => w.n.split(' ')[0]))}`; }); },
+  trevtodas: () => cambio(() => { const l = porRevisarT().filter(chicaT); l.forEach(marcaRev); return `${cuenta(l.length, 'tarea aprobada', 'tareas aprobadas')}`; }),
+  timp: id => cambio(() => { Ta(id).imp = 1; return 'Pasó a las que llevan estrellas'; }),
   trev: id => cambioT(() => { marcaRev(Ta(id)); return 'Revisada, sin estrellas'; }),
   tcurso: id => cambioT(() => { Ta(id).st = 'proc'; return 'Tarea en curso'; }),
   tpasar: id => { $('#dlg').close(); cambio(() => { const n = pasaT(Ta(id)); return `Pasó a ${plazoT(n.g, n.f)}. La de antes quedó como no completada`; }); },
