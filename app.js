@@ -42,14 +42,13 @@ const MODULOS = [
   ['label', 'Label y lanzamientos', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.500"/>', 'Artistas del sello, estrenos y distribución.'],
   ['marketing', 'Marketing', '<path d="M4 10v4h3l8 4.500v-13L7 10zM18.500 9a4 4 0 0 1 0 6"/>', 'Campañas y mensajes para clientes y prospectos.'],
   ['trabajadores', 'Trabajadores', '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="10" r="2.500"/><path d="M7.500 17c.700-2 2.300-3 4.500-3s3.800 1 4.500 3"/>', 'Tu equipo y lo que cada quien puede ver.'],
-  ['administrativo', 'Administrativo', '<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/>', 'Documentos de la empresa y autorizaciones.'],
+  ['administrativo', 'Administrativo', '<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/>', 'Plantillas, contratos y firmas.'],
 ];
 MODULOS.splice(2, 0, ['calendario', 'Calendario', '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8.500 3v4M15.500 3v4"/>', 'Sesiones, espacios abiertos y días cerrados.']);
-MODULOS.splice(4, 0, ['contratos', 'Contratos', '<path d="M7 3h7l5 5v13H7zM14 3v5h5"/><path d="M10 17c1.500-3 2.500-3 3 0 .800-1.500 1.500-1.500 3-.500"/>', 'Plantillas y contratos por aprobar.']);
-const LISTOS = ['clientes', 'proyectos', 'tareas', 'calendario', 'finanzas', 'recursos', 'contratos', 'trabajadores'];
+const LISTOS = ['clientes', 'proyectos', 'tareas', 'calendario', 'finanzas', 'recursos', 'trabajadores', 'administrativo'];
 const ASUME = ['Cliente', 'Disquera', 'Propio', 'Cortesía'], CLAVE = 'deities-gestor-1';
 
-let S, U = { vista: 'inicio', sel: 0, per: 0, ptab: 'Resumen', cq: '', linea: 'Todo', estado: 'todos', tab: 'Avance', yo: 1, abre: {}, can: 0, q: '', est: '', pago: '', asume: 'Todos', lista: 'Clientes', tra: 0, ttab: 'Resumen', tl: 'Equipo', trol: 'todos', ftab: 'Resumen', fmes: '', fq: '', cv: 'Semana', dia: '', tv: 'Calendario', tcv: 'Mes', tdia: '', tqui: 0, tno: 0, tya: 0, arb: {}, rtab: 'Equipos', rq: '', rest: '' };
+let S, U = { vista: 'inicio', sel: 0, per: 0, ptab: 'Resumen', cq: '', linea: 'Todo', estado: 'todos', tab: 'Avance', yo: 1, abre: {}, can: 0, q: '', est: '', pago: '', asume: 'Todos', lista: 'Clientes', tra: 0, ttab: 'Resumen', tl: 'Equipo', trol: 'todos', ftab: 'Resumen', fmes: '', fq: '', cv: 'Semana', dia: '', tv: 'Calendario', tcv: 'Mes', tdia: '', tqui: 0, tno: 0, tya: 0, arb: {}, rtab: 'Equipos', adtab: 'Contratos', rq: '', rest: '' };
 const U0 = JSON.stringify(U);
 const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(S)); return true; } catch { return false; } };
 
@@ -81,6 +80,7 @@ const completar = s => { s.agenda = s.agenda || []; s.nopro = s.nopro || []; s.g
   // Al cargar la página, tareas.js todavía no existe: él mismo completa lo suyo al final.
   if (typeof completarTareas === 'function') completarTareas(s);
   if (typeof completarRecursos === 'function') completarRecursos(s);
+  if (typeof completarContratos === 'function') completarContratos(s);
   // Todo pago recibido lleva código, también los de deudas sueltas anotados antes de que lo tuvieran.
   s.fin.deudas.filter(d => d.dir === 'favor').forEach(d => d.pag.forEach(a => { a.r = a.r || codigo(s); })); return s; };
 
@@ -147,11 +147,11 @@ const nada = t => `<p class="nada">${t}</p>`;
 const seg = (cls, l, v, a, lab) => `<div class="${cls} seg" role="group" aria-label="${lab}" style="--n:${l.length};--i:${l.indexOf(v)}">${l.map(t => `<button data-a="${a}" data-x="${t}" aria-pressed="${t === v}">${t}</button>`).join('')}</div>`;
 
 /* Volver: cada pantalla es un paso del historial del navegador, así sirven el botón y el gesto del celular. */
-const PASO = ['vista', 'sel', 'per', 'can', 'tab', 'ptab', 'lista', 'cv', 'dia', 'ftab', 'fmes', 'tra', 'ttab', 'tl', 'tv', 'tcv', 'tdia', 'tqui', 'rtab'];
+const PASO = ['vista', 'sel', 'per', 'can', 'tab', 'ptab', 'lista', 'cv', 'dia', 'ftab', 'fmes', 'tra', 'ttab', 'tl', 'tv', 'tcv', 'tdia', 'tqui', 'rtab', 'adtab'];
 const clavePaso = u => u.vista + (u.vista === 'proyectos' ? u.sel : u.vista === 'trabajadores' ? u.tra : u.per), esRapida = u => u.vista === 'clientes' && u.per > 0;
 const titulo = u => u.vista === 'inicio' ? 'Inicio' : u.vista === 'ficha' ? nom(G(u.per)) || 'Clientes' : u.vista === 'clientes' ? u.lista : u.vista === 'trabajadores' && u.tra ? W(u.tra).n : u.vista === 'proyectos' ? (u.sel && P(u.sel)?.n) || 'Proyectos' : nomMod(MODULOS.find(m => m[0] === u.vista) || ['', 'Volver']);
 // Quien no ve cobros solo ve sus propios pagos, y un jefe de área solo ve su área.
-const nomMod = m => m[0] === 'finanzas' && !R().dinero ? 'Mis pagos' : m[0] === 'trabajadores' && !R().crea ? 'Mi área' : m[0] === 'recursos' && !R().recursos ? 'Prestado' : m[1];
+const nomMod = m => m[0] === 'finanzas' && !R().dinero ? 'Mis pagos' : m[0] === 'trabajadores' && !R().crea ? 'Mi área' : m[0] === 'recursos' && !R().recursos ? 'Prestado' : m[0] === 'administrativo' && !R().docs ? 'Contratos' : m[1];
 const rotulo = () => history.state?.antes ? titulo(history.state.antes) : 'Inicio';
 let volviendo = false;
 function anotarPaso(entrada) {
@@ -181,9 +181,10 @@ function pintar(arriba) {
   const dy = $('.det')?.scrollTop, r = R();
   if (U.sel && !(P(U.sel) && cans(P(U.sel)).length)) U.sel = 0;
   if (U.vista === 'ficha' && !G(U.per)) U.vista = 'clientes';
+  if (U.vista === 'contratos') U.vista = 'administrativo';
   if (U.vista === 'entregas') U.vista = 'proyectos'; // quedó en el historial de quien usó una versión anterior
   if (!entra(U.vista)) U.vista = 'proyectos';
-  $('#nav').innerHTML = [['inicio', 'Inicio', '<path d="M4 11 12 4l8 7v9h-5.500v-5.500h-5V20H4z"/>'], ...modulos()].map(m => `<button data-a="ir" data-x="${m[0]}" title="${nomMod(m)}" ${m[0] === (U.vista === 'ficha' ? 'clientes' : U.vista) ? 'aria-current="page"' : ''}>${svg(m[2])}<span>${['finanzas', 'trabajadores', 'recursos'].includes(m[0]) ? nomMod(m) : m[1].split(' ')[0]}</span>${['inicio', ...LISTOS].includes(m[0]) ? '' : '<small>Pronto</small>'}</button>`).join('');
+  $('#nav').innerHTML = [['inicio', 'Inicio', '<path d="M4 11 12 4l8 7v9h-5.500v-5.500h-5V20H4z"/>'], ...modulos()].map(m => `<button data-a="ir" data-x="${m[0]}" title="${nomMod(m)}" ${m[0] === (U.vista === 'ficha' ? 'clientes' : U.vista) ? 'aria-current="page"' : ''}>${svg(m[2])}<span>${['finanzas', 'trabajadores', 'recursos', 'administrativo'].includes(m[0]) ? nomMod(m) : m[1].split(' ')[0]}</span>${['inicio', ...LISTOS].includes(m[0]) ? '' : '<small>Pronto</small>'}</button>`).join('');
   const modo = document.documentElement.dataset.modo;
   $('#pie').innerHTML = b('vercomo', '', svg(I.ojo) + '<span>Ver como otra persona</span>', 'btn hueco', 'title="Ver como otra persona"') +
     (yo().id === 1 ? b('reiniciar', '', svg('<path d="M4.500 12a7.500 7.500 0 1 0 2.300-5.400L4.500 9M4.500 4.500V9H9"/>') + '<span>Reiniciar los datos</span>', 'btn hueco', 'title="Reiniciar los datos"') : '') +
@@ -191,7 +192,7 @@ function pintar(arriba) {
   anotarPaso();
   $('#arriba').innerHTML = U.vista === 'inicio' ? '<div class="logo"><img src="logo-ds.webp" alt="">DEITIES</div>' : b('atras', '', svg(I.izq) + `<span>${esc(rotulo())}</span>`, 'volver');
   pintarCampana();
-  $('#main').innerHTML = ({ inicio, proyectos, clientes, ficha, calendario, finanzas, trabajadores, contratos, tareas, recursos }[U.vista] || pronto)();
+  $('#main').innerHTML = ({ inicio, proyectos, clientes, ficha, calendario, finanzas, trabajadores, administrativo, tareas, recursos }[U.vista] || pronto)();
   document.body.classList.toggle('viendo', U.yo !== 1);
   $('#como').innerHTML = U.yo === 1 ? '' : `<div><span>Ves lo que ve <b>${yo().n}</b>, ${esc(r.n.toLowerCase())}</span>${b('como', 1, 'Volver a mi vista', 'btn ch lleno')}</div>`;
   paso = history.state;
@@ -200,7 +201,7 @@ function pintar(arriba) {
   if (arriba) { scrollTo(0, 0); $('#main').focus({ preventScroll: true }); }
   else { const e = foco && $(foco); if (e) { e.focus({ preventScroll: true }); if (e.dataset.q) e.setSelectionRange(99, 99); } if (dy && $('.det')) $('.det').scrollTop = dy; }
 }
-const modulos = () => { const r = R(); return MODULOS.filter(([m]) => r.crea || { proyectos: 1, tareas: 1, calendario: 1, finanzas: r.dinero || r.mispagos, clientes: r.contactos, contratos: r.vecon || r.contratos || r.plantillas || r.docs, trabajadores: miGente().length, recursos: r.recursos || r.trabaja || prestadas().length }[m]); };
+const modulos = () => { const r = R(); return MODULOS.filter(([m]) => r.crea || { proyectos: 1, tareas: 1, calendario: 1, finanzas: r.dinero || r.mispagos, clientes: r.contactos, administrativo: r.vecon || r.contratos || r.plantillas || r.docs, trabajadores: miGente().length, recursos: r.recursos || r.trabaja || prestadas().length }[m]); };
 const entra = v => v === 'inicio' || modulos().some(m => m[0] === (v === 'ficha' ? 'clientes' : v));
 const cabeza = () => (U.vista === 'inicio' ? '' : b('atras', '', svg(I.izq) + esc(rotulo()), 'volver')) + '<div class="aviso">Demostración con datos inventados</div>';
 const pronto = () => { const m = MODULOS.find(m => m[0] === U.vista); return cabeza() + `<div class="vacio"><img src="contacto.webp" alt=""><h1>${m[1]}</h1><p class="suave">${m[3]}<br>Este módulo llegará más adelante.</p>${b('ir', 'inicio', 'Volver al inicio')}</div>`; };
@@ -259,7 +260,7 @@ function inicio() {
   const sem = proximas().filter(e => e.f <= iso(6)), nr = sem.filter(e => e.reu).length, ns = sem.length - nr; txt.calendario = sem.length ? juntar([ns && cuenta(ns, 'sesión', 'sesiones'), nr && cuenta(nr, 'reunión', 'reuniones')].filter(Boolean)) + ' en 7 días' : 'Nada en 7 días';
   txt.tareas = txtTareas();
   txt.recursos = txtRecursos();
-  txt.contratos = r.aprueba || r.vecon ? cuenta(porRevisar().length, 'contrato por revisar', 'contratos por revisar') : cuenta(S.plant.length, 'plantilla', 'plantillas');
+  txt.administrativo = r.docs || r.vecon ? juntar([porRevisar().length && `${porRevisar().length} por revisar`, porFirmar().length && `${porFirmar().length} por firmar`].filter(Boolean)) || cuenta(losCon().length, 'contrato', 'contratos') : cuenta(S.plant.filter(vePl).length, 'plantilla', 'plantillas');
   txt.trabajadores = r.crea ? `${cuenta(activos().length, 'persona activa', 'personas activas')}` : cuenta(miGente().length, 'persona en tu área', 'personas en tu área');
   const tarjetas = (m, cls) => m.length ? `<div class="modulos ${cls}">${m.map(m => `<button data-a="ir" data-x="${m[0]}" class="${txt[m[0]] ? 'listo' : ''}">${svg(m[2])}<b>${nomMod(m)}</b><span>${txt[m[0]] || 'Próximamente'}</span></button>`).join('')}</div>` : '';
   const m = modulos();
@@ -469,7 +470,7 @@ const A = {
   desplegar: x => { U.abre[x] = !U.abre[x]; pintar(); },
   abrir: x => { const [p, c] = x.split('|').map(Number); const nueva = U.sel !== p, otra = U.vista !== 'proyectos'; Object.assign(U, {  vista: 'proyectos', sel: p, tab: 'Avance' }); if (c || nueva) U.can = c || 0; pintar(otra); if (nueva && innerWidth < 960) scrollTo(0, 0); if (nueva && $('.det')) $('.det').scrollTop = 0; },
   atras: () => { if (history.state?.n) history.back(); else A.ir('inicio'); }, menu: () => menu(false), avisos: () => verAvisos(),
-  aviso: x => { const [a, t] = x.split('/'); if (a[0] === 's') return verEv(a.slice(1)); if (a === 'tr') { $('#dlg').close(); A.ir('tareas'); return A.tv('Revisar'); } if (a[0] === 't') return verTar(a.slice(1)); if (a[0] === 'r') return verSal(a.slice(1)); if (a[0] === 'n') return verNo(a.slice(1)); if (a[0] === '$') return A.fin(t); if (a[0] === 'k') { $('#dlg').close(); return A.ir('contratos'); } $('#dlg').close(); if (t === 'Entrega') return A.aentrega(a); A.abrir(a); if (t !== 'Avance') A.tab(t); },
+  aviso: x => { const [a, t] = x.split('/'); if (a[0] === 's') return verEv(a.slice(1)); if (a === 'tr') { $('#dlg').close(); A.ir('tareas'); return A.tv('Revisar'); } if (a[0] === 't') return verTar(a.slice(1)); if (a[0] === 'r') return verSal(a.slice(1)); if (a[0] === 'n') return verNo(a.slice(1)); if (a[0] === '$') return A.fin(t); if (a[0] === 'k') { $('#dlg').close(); U.adtab = 'Contratos'; return A.ir('administrativo'); } $('#dlg').close(); if (t === 'Entrega') return A.aentrega(a); A.abrir(a); if (t !== 'Avance') A.tab(t); },
   tab: x => { U.tab = x; pintar(); }, can: x => { U.can = U.can === +x ? 0 : +x; pintar(); },
   nuevo: x => abrirDlg('nuevo|' + x), dlg: abrirDlg, cerrarDlg: () => $('#dlg').close(),
   ponercol: x => { const e = $('#f-n'); e.value = nom(G(x)); e.dispatchEvent(new Event('input', { bubbles: true })); },

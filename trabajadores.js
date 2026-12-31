@@ -7,7 +7,7 @@ const PERMISOS = [
   ['contactos', 'Ve los clientes y sus contactos', 'También prospectos y colaboradores.', 'todo'],
   ['dinero', 'Ve cobros, precios y gastos', 'Nunca la caja, los sueldos ni lo que tomas para ti.', 'contactos'],
   ['califica', 'Ve las calificaciones y caritas', 'De clientes y colaboradores. Solo tú las cambias.', 'contactos'],
-  ['docs', 'Ve los documentos', 'Contratos de los proyectos que ve. Las facturas, solo si ve cobros.'],
+  ['docs', 'Ve los documentos', 'Contratos de los proyectos que ve, y anota si se firmaron. Las facturas y hacer contratos, solo si ve cobros.'],
   ['agenda', 'Agenda sesiones y reuniones', 'Si lo apagas, las propone y tú las aceptas.'],
   ['propone', 'Propone sesiones y reuniones', 'Cuentan cuando tú las aceptas.'],
   ['creap', 'Crea proyectos', 'Solo con las fases que hace. No ve ni pone precios: tú completas el cliente y el precio.'],
