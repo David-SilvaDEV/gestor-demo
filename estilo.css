@@ -562,3 +562,8 @@ dialog.viejo[open] { display: block; position: fixed; z-index: 50; inset: 0; hei
 dialog .regalo > div .pagoc { margin: 0; } @media (max-width: 30rem) { .regalo > div:has(.pagoc) { margin-left: 0; } }
 .lsv { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; padding: 0 1.1rem; font-size: .9375rem; color: var(--suave); } .extra { margin-top: .7rem; }
 #z-porcan { border-top: 1px solid var(--linea); margin-top: .5rem; padding-top: .8rem; } #z-porcan[hidden] { display: none; } .selsv h3 { color: var(--texto); }
+
+/* Administrativo */
+.textoc { margin-top: 1rem; padding: 1rem 1.1rem; max-height: 45vh; overflow-y: auto; background: var(--fondo); border-radius: var(--r-campo); white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9375rem; line-height: 1.55; }
+#z-dat { background: var(--fondo); border-radius: var(--r-campo); padding: .15rem 1.1rem; margin-top: 0; } .sub > .acciones { justify-content: flex-end; }
+#n-txt { margin-top: .5rem; } .nota + .acciones.grupos { margin-top: .6rem; }

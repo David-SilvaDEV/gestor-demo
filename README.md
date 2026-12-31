@@ -1,6 +1,6 @@
 # Demostración del Gestor Deities
 
-Maqueta navegable con datos inventados. Funcionan Clientes, Proyectos, Tareas, Calendario, Contratos, Finanzas, Recursos y Trabajadores, conectados entre sí. No tiene servidor ni base de datos: lo que se cambia queda solo en el navegador de quien la usa, y el dueño lo reinicia con "Reiniciar los datos", al final del menú.
+Maqueta navegable con datos inventados. Funcionan Clientes, Proyectos, Tareas, Calendario, Finanzas, Recursos, Trabajadores y Administrativo, conectados entre sí. No tiene servidor ni base de datos: lo que se cambia queda solo en el navegador de quien la usa, y el dueño lo reinicia con "Reiniciar los datos", al final del menú.
 
 Verla: https://david-silvadev.github.io/gestor-demo/
 
@@ -12,7 +12,7 @@ Verla: https://david-silvadev.github.io/gestor-demo/
 - `entregas.js`: entrega de cada canción, mezclas, constancias, documentos, audios, tonalidad y portada, todo dentro de Proyectos.
 - `canciones.js`: servicios, precio y pagos de cada canción de un EP o álbum.
 - `trabajadores.js`: equipo, roles, permisos, áreas, mánagers con sus artistas y estrellas de rendimiento. Los permisos solo se simulan con "Ver como": sin servidor no protegen nada.
-- `contratos.js`: plantillas y contratos que un mánager sube y el dueño aprueba.
+- `contratos.js`: Administrativo. Espacios para las plantillas, contratos que se llenan con los datos de su proyecto, estado de la firma, y los que un mánager sube y el dueño aprueba. No trae ningún texto legal.
 - `productor.js`: proyectos que crea un productor con sus fases y sin precios, y el historial propio en PDF.
 - `tareas.js`: calendario y árbol de proyecto, meta, tarea y paso, reunión de equipo semanal, tiempos, repeticiones, registro de lo no completado y revisión semanal con estrellas. Las fases de una canción no se copian aquí.
 - `recursos.js`: inventario de equipos con iconos, préstamos y salidas a eventos, reparaciones, espacios, programas y lista de compras. Lo que cuesta dinero vive en Finanzas.
