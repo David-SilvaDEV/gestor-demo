@@ -38,7 +38,7 @@ const MODULOS = [
   ['proyectos', 'Proyectos', '<path d="M9 18V6l11-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/>', 'Canciones, álbumes, etapas, archivos y entregas.'],
   ['tareas', 'Tareas', '<path d="m4 7 1.500 1.500L8 6M4 16l1.500 1.500L8 15M12 7h8M12 16h8"/>', 'Quién hace qué y para cuándo.'],
   ['finanzas', 'Finanzas', '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.500"/>', 'Caja, cobros, pagos, gastos y precios del estudio.'],
-  ['recursos', 'Recursos', '<path d="M6 4v6M6 14v6M12 4v2M12 10v10M18 4v9M18 17v3M4 12h4M10 8h4M16 15h4"/>', 'Equipos, espacios y reservas del estudio.'],
+  ['recursos', 'Recursos', '<path d="M6 4v6M6 14v6M12 4v2M12 10v10M18 4v9M18 17v3M4 12h4M10 8h4M16 15h4"/>', 'Equipos, préstamos, espacios y programas del estudio.'],
   ['label', 'Label y lanzamientos', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.500"/>', 'Artistas del sello, estrenos y distribución.'],
   ['marketing', 'Marketing', '<path d="M4 10v4h3l8 4.500v-13L7 10zM18.500 9a4 4 0 0 1 0 6"/>', 'Campañas y mensajes para clientes y prospectos.'],
   ['trabajadores', 'Trabajadores', '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="10" r="2.500"/><path d="M7.500 17c.700-2 2.300-3 4.500-3s3.800 1 4.500 3"/>', 'Tu equipo y lo que cada quien puede ver.'],
@@ -46,10 +46,10 @@ const MODULOS = [
 ];
 MODULOS.splice(2, 0, ['calendario', 'Calendario', '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8.500 3v4M15.500 3v4"/>', 'Sesiones, espacios abiertos y días cerrados.']);
 MODULOS.splice(4, 0, ['contratos', 'Contratos', '<path d="M7 3h7l5 5v13H7zM14 3v5h5"/><path d="M10 17c1.500-3 2.500-3 3 0 .800-1.500 1.500-1.500 3-.500"/>', 'Plantillas y contratos por aprobar.']);
-const LISTOS = ['clientes', 'proyectos', 'tareas', 'calendario', 'finanzas', 'contratos', 'trabajadores'];
+const LISTOS = ['clientes', 'proyectos', 'tareas', 'calendario', 'finanzas', 'recursos', 'contratos', 'trabajadores'];
 const ASUME = ['Cliente', 'Disquera', 'Propio', 'Cortesía'], CLAVE = 'deities-gestor-1';
 
-let S, U = { vista: 'inicio', sel: 0, per: 0, ptab: 'Resumen', cq: '', linea: 'Todo', estado: 'todos', tab: 'Avance', yo: 1, abre: {}, can: 0, q: '', est: '', pago: '', asume: 'Todos', lista: 'Clientes', tra: 0, ttab: 'Resumen', tl: 'Equipo', trol: 'todos', ftab: 'Resumen', fmes: '', fq: '', cv: 'Semana', dia: '', tv: 'Calendario', tcv: 'Mes', tdia: '', tqui: 0, tno: 0, tya: 0, arb: {} };
+let S, U = { vista: 'inicio', sel: 0, per: 0, ptab: 'Resumen', cq: '', linea: 'Todo', estado: 'todos', tab: 'Avance', yo: 1, abre: {}, can: 0, q: '', est: '', pago: '', asume: 'Todos', lista: 'Clientes', tra: 0, ttab: 'Resumen', tl: 'Equipo', trol: 'todos', ftab: 'Resumen', fmes: '', fq: '', cv: 'Semana', dia: '', tv: 'Calendario', tcv: 'Mes', tdia: '', tqui: 0, tno: 0, tya: 0, arb: {}, rtab: 'Equipos', rq: '', rest: '' };
 const U0 = JSON.stringify(U);
 const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(S)); return true; } catch { return false; } };
 
@@ -80,6 +80,7 @@ const completar = s => { s.agenda = s.agenda || []; s.nopro = s.nopro || []; s.g
   s.serv = s.serv || SERVICIOS(); s.fasesx = s.fasesx || {}; s.fin = s.fin || semillaFin(); completarEquipo(s); Object.assign(FASES, s.fasesx); aServicios(s);
   // Al cargar la página, tareas.js todavía no existe: él mismo completa lo suyo al final.
   if (typeof completarTareas === 'function') completarTareas(s);
+  if (typeof completarRecursos === 'function') completarRecursos(s);
   // Todo pago recibido lleva código, también los de deudas sueltas anotados antes de que lo tuvieran.
   s.fin.deudas.filter(d => d.dir === 'favor').forEach(d => d.pag.forEach(a => { a.r = a.r || codigo(s); })); return s; };
 
@@ -146,11 +147,11 @@ const nada = t => `<p class="nada">${t}</p>`;
 const seg = (cls, l, v, a, lab) => `<div class="${cls} seg" role="group" aria-label="${lab}" style="--n:${l.length};--i:${l.indexOf(v)}">${l.map(t => `<button data-a="${a}" data-x="${t}" aria-pressed="${t === v}">${t}</button>`).join('')}</div>`;
 
 /* Volver: cada pantalla es un paso del historial del navegador, así sirven el botón y el gesto del celular. */
-const PASO = ['vista', 'sel', 'per', 'can', 'tab', 'ptab', 'lista', 'cv', 'dia', 'ftab', 'fmes', 'tra', 'ttab', 'tl', 'tv', 'tcv', 'tdia', 'tqui'];
+const PASO = ['vista', 'sel', 'per', 'can', 'tab', 'ptab', 'lista', 'cv', 'dia', 'ftab', 'fmes', 'tra', 'ttab', 'tl', 'tv', 'tcv', 'tdia', 'tqui', 'rtab'];
 const clavePaso = u => u.vista + (u.vista === 'proyectos' ? u.sel : u.vista === 'trabajadores' ? u.tra : u.per), esRapida = u => u.vista === 'clientes' && u.per > 0;
 const titulo = u => u.vista === 'inicio' ? 'Inicio' : u.vista === 'ficha' ? nom(G(u.per)) || 'Clientes' : u.vista === 'clientes' ? u.lista : u.vista === 'trabajadores' && u.tra ? W(u.tra).n : u.vista === 'proyectos' ? (u.sel && P(u.sel)?.n) || 'Proyectos' : nomMod(MODULOS.find(m => m[0] === u.vista) || ['', 'Volver']);
 // Quien no ve cobros solo ve sus propios pagos, y un jefe de área solo ve su área.
-const nomMod = m => m[0] === 'finanzas' && !R().dinero ? 'Mis pagos' : m[0] === 'trabajadores' && !R().crea ? 'Mi área' : m[1];
+const nomMod = m => m[0] === 'finanzas' && !R().dinero ? 'Mis pagos' : m[0] === 'trabajadores' && !R().crea ? 'Mi área' : m[0] === 'recursos' && !R().recursos ? 'Prestado' : m[1];
 const rotulo = () => history.state?.antes ? titulo(history.state.antes) : 'Inicio';
 let volviendo = false;
 function anotarPaso(entrada) {
@@ -182,7 +183,7 @@ function pintar(arriba) {
   if (U.vista === 'ficha' && !G(U.per)) U.vista = 'clientes';
   if (U.vista === 'entregas') U.vista = 'proyectos'; // quedó en el historial de quien usó una versión anterior
   if (!entra(U.vista)) U.vista = 'proyectos';
-  $('#nav').innerHTML = [['inicio', 'Inicio', '<path d="M4 11 12 4l8 7v9h-5.500v-5.500h-5V20H4z"/>'], ...modulos()].map(m => `<button data-a="ir" data-x="${m[0]}" title="${nomMod(m)}" ${m[0] === (U.vista === 'ficha' ? 'clientes' : U.vista) ? 'aria-current="page"' : ''}>${svg(m[2])}<span>${['finanzas', 'trabajadores'].includes(m[0]) ? nomMod(m) : m[1].split(' ')[0]}</span>${['inicio', ...LISTOS].includes(m[0]) ? '' : '<small>Pronto</small>'}</button>`).join('');
+  $('#nav').innerHTML = [['inicio', 'Inicio', '<path d="M4 11 12 4l8 7v9h-5.500v-5.500h-5V20H4z"/>'], ...modulos()].map(m => `<button data-a="ir" data-x="${m[0]}" title="${nomMod(m)}" ${m[0] === (U.vista === 'ficha' ? 'clientes' : U.vista) ? 'aria-current="page"' : ''}>${svg(m[2])}<span>${['finanzas', 'trabajadores', 'recursos'].includes(m[0]) ? nomMod(m) : m[1].split(' ')[0]}</span>${['inicio', ...LISTOS].includes(m[0]) ? '' : '<small>Pronto</small>'}</button>`).join('');
   const modo = document.documentElement.dataset.modo;
   $('#pie').innerHTML = b('vercomo', '', svg(I.ojo) + '<span>Ver como otra persona</span>', 'btn hueco', 'title="Ver como otra persona"') +
     (yo().id === 1 ? b('reiniciar', '', svg('<path d="M4.500 12a7.500 7.500 0 1 0 2.300-5.400L4.500 9M4.500 4.500V9H9"/>') + '<span>Reiniciar los datos</span>', 'btn hueco', 'title="Reiniciar los datos"') : '') +
@@ -190,7 +191,7 @@ function pintar(arriba) {
   anotarPaso();
   $('#arriba').innerHTML = U.vista === 'inicio' ? '<div class="logo"><img src="logo-ds.webp" alt="">DEITIES</div>' : b('atras', '', svg(I.izq) + `<span>${esc(rotulo())}</span>`, 'volver');
   pintarCampana();
-  $('#main').innerHTML = ({ inicio, proyectos, clientes, ficha, calendario, finanzas, trabajadores, contratos, tareas }[U.vista] || pronto)();
+  $('#main').innerHTML = ({ inicio, proyectos, clientes, ficha, calendario, finanzas, trabajadores, contratos, tareas, recursos }[U.vista] || pronto)();
   document.body.classList.toggle('viendo', U.yo !== 1);
   $('#como').innerHTML = U.yo === 1 ? '' : `<div><span>Ves lo que ve <b>${yo().n}</b>, ${esc(r.n.toLowerCase())}</span>${b('como', 1, 'Volver a mi vista', 'btn ch lleno')}</div>`;
   paso = history.state;
@@ -199,7 +200,7 @@ function pintar(arriba) {
   if (arriba) { scrollTo(0, 0); $('#main').focus({ preventScroll: true }); }
   else { const e = foco && $(foco); if (e) { e.focus({ preventScroll: true }); if (e.dataset.q) e.setSelectionRange(99, 99); } if (dy && $('.det')) $('.det').scrollTop = dy; }
 }
-const modulos = () => { const r = R(); return MODULOS.filter(([m]) => r.crea || { proyectos: 1, tareas: 1, calendario: 1, finanzas: r.dinero || r.mispagos, clientes: r.contactos, contratos: r.vecon || r.contratos || r.plantillas || r.docs, trabajadores: miGente().length }[m]); };
+const modulos = () => { const r = R(); return MODULOS.filter(([m]) => r.crea || { proyectos: 1, tareas: 1, calendario: 1, finanzas: r.dinero || r.mispagos, clientes: r.contactos, contratos: r.vecon || r.contratos || r.plantillas || r.docs, trabajadores: miGente().length, recursos: r.recursos || r.trabaja || prestadas().length }[m]); };
 const entra = v => v === 'inicio' || modulos().some(m => m[0] === (v === 'ficha' ? 'clientes' : v));
 const cabeza = () => (U.vista === 'inicio' ? '' : b('atras', '', svg(I.izq) + esc(rotulo()), 'volver')) + '<div class="aviso">Demostración con datos inventados</div>';
 const pronto = () => { const m = MODULOS.find(m => m[0] === U.vista); return cabeza() + `<div class="vacio"><img src="contacto.webp" alt=""><h1>${m[1]}</h1><p class="suave">${m[3]}<br>Este módulo llegará más adelante.</p>${b('ir', 'inicio', 'Volver al inicio')}</div>`; };
@@ -235,6 +236,7 @@ function avisos() {
   avisosCon(pon);
   avisosCreados(pon);
   avisosTar(pon);
+  avisosRec(pon);
   const peso = a => ['tarde', 'aprobar', 'espera', 'proc', 'ok'].indexOf(a.e);
   return l.sort((a, z) => peso(a) - peso(z));
 }
@@ -256,6 +258,7 @@ function inicio() {
   txt.finanzas = r.caja ? `${conSigno(caja())} en caja` : r.dinero ? `${cuenta(porCobrar().length, 'cobro pendiente', 'cobros pendientes')}` : `Te deben ${plata(deTrabajador(U.yo).falta)}`;
   const sem = proximas().filter(e => e.f <= iso(6)), nr = sem.filter(e => e.reu).length, ns = sem.length - nr; txt.calendario = sem.length ? juntar([ns && cuenta(ns, 'sesión', 'sesiones'), nr && cuenta(nr, 'reunión', 'reuniones')].filter(Boolean)) + ' en 7 días' : 'Nada en 7 días';
   txt.tareas = txtTareas();
+  txt.recursos = txtRecursos();
   txt.contratos = r.aprueba || r.vecon ? cuenta(porRevisar().length, 'contrato por revisar', 'contratos por revisar') : cuenta(S.plant.length, 'plantilla', 'plantillas');
   txt.trabajadores = r.crea ? `${cuenta(activos().length, 'persona activa', 'personas activas')}` : cuenta(miGente().length, 'persona en tu área', 'personas en tu área');
   const tarjetas = (m, cls) => m.length ? `<div class="modulos ${cls}">${m.map(m => `<button data-a="ir" data-x="${m[0]}" class="${txt[m[0]] ? 'listo' : ''}">${svg(m[2])}<b>${nomMod(m)}</b><span>${txt[m[0]] || 'Próximamente'}</span></button>`).join('')}</div>` : '';
@@ -341,7 +344,7 @@ function tPagos(p) {
   <section><div class="sub"><h2>Abonos</h2><p>El anticipo no se devuelve. Un abono se anula, nunca se borra.</p></div>${vivos.length ? `<ul class="lista">${vivos.map(a => `<li class="${a.x ? 'nul' : ''}"><b>${plata(a.v)}</b><span class="der">${fecha(a.f)}</span><span class="suave">${multi(p) ? esc(a.c ? Cn(p, a.c).n : `Al ${nomTipo(p)} en general`) + '. ' : ''}${a.r}. ${esc(a.m)}, ${a.x ? 'anulado' : a.u ? 'con soporte del cliente' : a.m === 'Efectivo' ? 'en mano' : 'sin soporte del cliente'}</span><span class="enls ancho">${a.x ? '' : generar(`p|${p.id}|${a.id}`)}${a.u ? enlace(a.u) : a.x || a.m === 'Efectivo' ? '' : b('dlg', `comprobante|${p.id}|${a.id}`, 'Agregar soporte', 'enl')}${!a.x && r.precio && multi(p) ? b('dlg', `abonode|${p.id}|${a.id}`, 'Cambiar canción', 'enl') : ''}${!a.x && r.precio ? b('anular', `${p.id}|${a.id}`, 'Anular', 'enl') : ''}</span></li>`).join('')}</ul>` : nada('Todavía no hay abonos.')}</section>`
   : `<section><div class="cifras"><div><span>Invertido hasta hoy</span><b>${plata(gastado(p))}</b></div><div><span>Falta pagar al equipo</span><b>${plata(suma(p.pagos, x => x.v - x.p))}</b></div></div>${nada(`No se cobra: lo asume ${{ Disquera: 'la disquera', Propio: 'el dueño, como ' + PROPIO, Cortesía: 'el estudio, como cortesía' }[p.asume]}.`)}</section>`}
   ${grupo(p) ? '' : tServicios(p)}
-  <section><div class="sub"><h2>Pago al equipo</h2>${r.precio ? b('dlg', `equipo|${p.id}`, 'Agregar') : ''}</div>${p.pagos.length ? `<ul class="lista">${p.pagos.map((x, i) => `<li><b>${W(x.w).n}</b><span class="der">${plata(x.v)} fijo</span><span class="suave">${x.p >= x.v ? 'Pagado completo' : `Pagado ${plata(x.p)}, falta ${plata(x.v - x.p)}`}</span>${x.p < x.v && r.precio ? b('dlg', `pagar|${p.id}|${i}`, `Pagar ${plata(cuota(x))}`, 'enl') : '<span></span>'}${x.hs.map(h => `<span class="suave">${fecha(h.f)}</span><span class="der suave">${plata(h.v)}</span>`).join('')}</li>`).join('')}</ul>` : nada('Nadie tiene un pago asignado en este proyecto.')}</section>
+  <section><div class="sub"><h2>Pago al equipo</h2>${r.precio ? b('dlg', `pagoequipo|${p.id}`, 'Agregar') : ''}</div>${p.pagos.length ? `<ul class="lista">${p.pagos.map((x, i) => `<li><b>${W(x.w).n}</b><span class="der">${plata(x.v)} fijo</span><span class="suave">${x.p >= x.v ? 'Pagado completo' : `Pagado ${plata(x.p)}, falta ${plata(x.v - x.p)}`}</span>${x.p < x.v && r.precio ? b('dlg', `pagar|${p.id}|${i}`, `Pagar ${plata(cuota(x))}`, 'enl') : '<span></span>'}${x.hs.map(h => `<span class="suave">${fecha(h.f)}</span><span class="der suave">${plata(h.v)}</span>`).join('')}</li>`).join('')}</ul>` : nada('Nadie tiene un pago asignado en este proyecto.')}</section>
   <section><div class="sub"><h2>Gastos</h2>${b('dlg', `gasto|${p.id}`, 'Agregar gasto')}</div>${p.gastos.length ? `<ul class="lista">${p.gastos.map(g => `<li><b>${esc(g[0])}</b><span class="der">${plata(g[1])}</span><span class="suave">Salió de: ${esc(g[2].toLowerCase())}</span><span class="der suave">${fecha(g[3])}</span></li>`).join('')}</ul>` : nada('Sin gastos anotados.')}</section>
   ${c && p.precio ? `<section><div class="sub"><h2>Lo que queda</h2></div>${nada(`${plata(cobro(p))} que paga el cliente menos ${plata(costo(p))} de equipo y gastos: <b style="color:var(--texto)">${cobro(p) < costo(p) ? '-' : ''}${plata(Math.abs(cobro(p) - costo(p)))}</b>`)}</section>` : ''}`;
 }
@@ -400,7 +403,7 @@ const DLG = {
     go(d) { const v = numero(d.get('v')); if (!v) throw 'Escribe el precio.'; if (v < abonado(p) + regalado(p)) throw `Entre abonos y cortesía ya van ${plata(abonado(p) + regalado(p))}. El precio no puede ser menor.`; p.precio = v; p.motivo = d.get('m'); return 'Precio actualizado'; } }; },
   gasto: id => { const p = P(id); return { t: 'Agregar gasto', ok: 'Guardar gasto', h: campo('n', '¿En qué se gastó?', 'required') + campo('v', 'Valor', 'inputmode="numeric" data-plata required') + cCancion(p) + origen(p.art === PROPIO ? 'Mi bolsillo' : 'Compañía'), sync: syncO,
     go(d) { const v = numero(d.get('v')); if (!v) throw 'Escribe el valor.'; const o = leeO(d); p.gastos.push([d.get('n').trim(), v, o.o, iso(), o.dev, o.m, +d.get('c') || 0]); return 'Gasto guardado'; } }; },
-  equipo: id => { const p = P(id), l = pagables().filter(w => !p.pagos.some(x => x.w === w.id)); return { t: 'Pago al equipo', s: l.length ? 'Un valor fijo por este proyecto: la mitad al empezar y la mitad al terminar.' : 'Todo el equipo ya tiene un pago en este proyecto.', ok: l.length ? 'Guardar' : '', h: l.length ? ops('w', '¿A quién?', l.map(w => [w.id, w.n]), l[0].id) + campo('v', 'Valor', 'inputmode="numeric" data-plata required') + '<p class="nota" id="n-eq"></p>' : '',
+  pagoequipo: id => { const p = P(id), l = pagables().filter(w => !p.pagos.some(x => x.w === w.id)); return { t: 'Pago al equipo', s: l.length ? 'Un valor fijo por este proyecto: la mitad al empezar y la mitad al terminar.' : 'Todo el equipo ya tiene un pago en este proyecto.', ok: l.length ? 'Guardar' : '', h: l.length ? ops('w', '¿A quién?', l.map(w => [w.id, w.n]), l[0].id) + campo('v', 'Valor', 'inputmode="numeric" data-plata required') + '<p class="nota" id="n-eq"></p>' : '',
     sync(f) { if (!l.length) return; const c = costoDe(p, +f.elements.w.value); if (!f.elements.v.dataset.mano) f.elements.v.value = c ? plata(c) : ''; $('#n-eq').textContent = c ? `Según tus precios, le tocan ${plata(c)}.` : ''; },
     go(d) { const v = numero(d.get('v')); if (!v) throw 'Escribe el valor.'; p.pagos.push({ w: +d.get('w'), v, p: 0, hs: [] }); return 'Pago fijo guardado'; } }; },
   espera: (id, ci, k) => ({ t: '¿Qué está esperando?', s: 'El proyecto se verá en amarillo hasta que llegue.', ok: 'Poner en espera', h: ops('o', 'Lo más común', ['Voces', 'Instrumentos', 'Letra', 'Referencia', 'Otra cosa'], 'Voces') + campo('t', 'Detalle (opcional)'),
@@ -466,7 +469,7 @@ const A = {
   desplegar: x => { U.abre[x] = !U.abre[x]; pintar(); },
   abrir: x => { const [p, c] = x.split('|').map(Number); const nueva = U.sel !== p, otra = U.vista !== 'proyectos'; Object.assign(U, {  vista: 'proyectos', sel: p, tab: 'Avance' }); if (c || nueva) U.can = c || 0; pintar(otra); if (nueva && innerWidth < 960) scrollTo(0, 0); if (nueva && $('.det')) $('.det').scrollTop = 0; },
   atras: () => { if (history.state?.n) history.back(); else A.ir('inicio'); }, menu: () => menu(false), avisos: () => verAvisos(),
-  aviso: x => { const [a, t] = x.split('/'); if (a[0] === 's') return verEv(a.slice(1)); if (a === 'tr') { $('#dlg').close(); A.ir('tareas'); return A.tv('Revisar'); } if (a[0] === 't') return verTar(a.slice(1)); if (a[0] === 'n') return verNo(a.slice(1)); if (a[0] === '$') return A.fin(t); if (a[0] === 'k') { $('#dlg').close(); return A.ir('contratos'); } $('#dlg').close(); if (t === 'Entrega') return A.aentrega(a); A.abrir(a); if (t !== 'Avance') A.tab(t); },
+  aviso: x => { const [a, t] = x.split('/'); if (a[0] === 's') return verEv(a.slice(1)); if (a === 'tr') { $('#dlg').close(); A.ir('tareas'); return A.tv('Revisar'); } if (a[0] === 't') return verTar(a.slice(1)); if (a[0] === 'r') return verSal(a.slice(1)); if (a[0] === 'n') return verNo(a.slice(1)); if (a[0] === '$') return A.fin(t); if (a[0] === 'k') { $('#dlg').close(); return A.ir('contratos'); } $('#dlg').close(); if (t === 'Entrega') return A.aentrega(a); A.abrir(a); if (t !== 'Avance') A.tab(t); },
   tab: x => { U.tab = x; pintar(); }, can: x => { U.can = U.can === +x ? 0 : +x; pintar(); },
   nuevo: x => abrirDlg('nuevo|' + x), dlg: abrirDlg, cerrarDlg: () => $('#dlg').close(),
   ponercol: x => { const e = $('#f-n'); e.value = nom(G(x)); e.dispatchEvent(new Event('input', { bubbles: true })); },

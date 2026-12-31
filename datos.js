@@ -29,7 +29,7 @@ const PORTADA = (a, z) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns
 // Roles. "da" es lo que trae cada uno; el dueño prende o apaga cosas a cada persona (w.perm). Los permisos finales salen de permisos() en trabajadores.js.
 const ROLES = {
   dueno: { n: 'Dueño', t: 'Ve y decide todo.', da: {} },
-  admin: { n: 'Administrativo', t: 'Clientes, cobros, gastos y documentos.', da: { todo: 1, contactos: 1, dinero: 1, docs: 1, califica: 1, agenda: 1, propone: 1, plantillas: 1, mispagos: 1 } },
+  admin: { n: 'Administrativo', t: 'Clientes, cobros, gastos y documentos.', da: { todo: 1, contactos: 1, dinero: 1, docs: 1, califica: 1, agenda: 1, propone: 1, plantillas: 1, mispagos: 1, recursos: 1 } },
   productor: { n: 'Productor', t: 'Solo las fases que le asignes.', da: { propone: 1, mispagos: 1 } },
   manager: { n: 'Mánager', t: 'Proyectos y contratos de los artistas que le marques.', da: { propone: 1, vecon: 1, contratos: 1, plantillas: 1, mispagos: 1 } },
 };
