@@ -24,6 +24,12 @@
   --verde: #22653b; --azul: #245a92; --gris: #625a4d; --rojo: #a1332a; --amar: #7a5c00; --lila: #6244a6;
   --sombra: 0 24px 70px rgb(70 50 20 / .22);
 }
+/* En computador (ratón), el claro es más blanco. Celular y iPad conservan el tono crema. */
+@media (hover: hover) and (pointer: fine) {
+  [data-modo=claro] { --fondo: #faf9f6; --panel: #fff; --relleno: #f0ece5; --pulgar: #fff; --cristal: rgb(255 255 255 / .85); --linea: #ebe6dd; }
+  /* Con el fondo casi blanco, un borde fino separa las tarjetas. */
+  :where([data-modo=claro] main) :where(.modulos button, .clave, .grupo, .lista, .gen, .cancion, .rapida, .dia, .mes, .dato, .tars1, .nada), :where([data-modo=claro] #acceso .campos) { box-shadow: 0 0 0 1px var(--linea); }
+}
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html { scrollbar-color: var(--pulgar) transparent; }
