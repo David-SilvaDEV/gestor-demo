@@ -7,8 +7,8 @@ const ESTADOS = {
   nuevo: ['Nuevo', O + '<path d="M12 8v8M8 12h8"/>'],
   sello: ['Sello', O + '<circle cx="12" cy="12" r="2.500"/>'],
 };
-const LINEAS = ['Todo', 'Estudio', 'Sello'], TABS = ['Resumen', 'Proyectos', 'Pagos', 'Historial', 'Contactos'];
-const LISTAS = { Clientes: 'cli', Prospectos: 'pro', Colaboradores: 'col' }, UNO = { cli: 'Cliente', pro: 'Prospecto', col: 'Colaborador' };
+const LINEAS = ['Todo', 'Estudio', 'Sello'], TABS = ['Resumen', 'Proyectos', 'Pagos', 'Documentos', 'Historial', 'Contactos'];
+const LISTAS = { Clientes: 'cli', Prospectos: 'pro', Colaboradores: 'col', 'Artistas Deities': 'sel' }, UNO = { cli: 'Cliente', pro: 'Prospecto', col: 'Colaborador' };
 const EVALUA = ['Excelente', 'Bueno', 'Regular', 'Muy difícil'], MEDIOS = ['WhatsApp', 'Llamada', 'Instagram', 'Correo', 'Reunión', 'Otro'];
 
 /* Reglas: los proyectos no se copian en la ficha, se buscan en S.pro. */
@@ -20,6 +20,9 @@ const hace = f => {
   const [y, m, d] = f.split('-'), n = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(y, m - 1, d)) / DIA);
   return n < 1 ? 'Hoy' : n === 1 ? 'Ayer' : n < 60 ? `Hace ${n} días` : `Hace ${Math.round(n / 30)} meses`;
 };
+// Artistas Deities: los mismos de Finanzas, con '0' para el dueño como artista. No es otra lista guardada: sale del estado Sello y de quién asume cada proyecto.
+// Quién asume un proyecto es cosa de plata, así que sin ese permiso solo cuentan los del estado Sello.
+const losArtistas = () => [...new Set([...(W(1).ar ? ['0'] : []), ...(R().dinero ? artistas() : S.gente.filter(g => g.cli && g.e === 'sello').map(g => String(g.id)))])].filter(k => k === '0' || (G(k) && !G(k).arch));
 const ultimo = g => { const h = g.h.find(h => MEDIOS.includes(h[1])); return h ? hace(h[0]) : 'Sin contacto'; };
 const cuenta = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
@@ -54,10 +57,10 @@ const falta = t => `<span class="falta">${t}</span>`;
 /* Lista */
 function clientes() {
   const k = LISTAS[U.lista], r = R(), s = G(U.per);
-  return cabeza() + `<div class="cab"><h1>Clientes</h1>${r.crea ? b('dlg', 'persona', svg(I.mas) + { cli: 'Nuevo cliente', pro: 'Nuevo prospecto', col: 'Nuevo colaborador' }[k], 'btn lleno') : ''}</div>
+  return cabeza() + `<div class="cab"><h1>Clientes</h1>${r.crea ? b('dlg', 'persona', svg(I.mas) + { cli: 'Nuevo cliente', pro: 'Nuevo prospecto', col: 'Nuevo colaborador', sel: 'Nuevo artista' }[k], 'btn lleno') : ''}</div>
   <div class="listas">${seg('tabs', Object.keys(LISTAS), U.lista, 'lista', 'Lista')}</div>
   <div class="barra"><div class="busca">${svg(I.busca)}<input class="campo" data-q="cq" type="search" placeholder="Nombre, teléfono o Instagram" aria-label="Buscar personas" value="${esc(U.cq)}"></div>${k === 'cli' ? seg('lineas', LINEAS, U.linea, 'linea', 'Línea') : ''}</div>
-  ${k === 'cli' ? tablaClientes(s) : tablaOtros(k)}`;
+  ${k === 'cli' ? tablaClientes(s) : k === 'sel' ? tablaArtistas() : tablaOtros(k)}`;
 }
 const coincide = g => !U.cq || norm([g.n, g.a, g.tel, g.mail, g.ig].join(' ')).includes(norm(U.cq));
 function tablaClientes(s) {
@@ -81,18 +84,33 @@ function tablaOtros(k) {
   ${k === 'col' && (g.cli || g.pro) || R().crea ? `<div class="acciones ancho">${k === 'col' && g.cli ? '<span class="etq">Ya es cliente</span>' : k === 'col' && g.pro ? '<span class="etq">Ya es prospecto</span>' : ''}${pasos(g)}</div>` : ''}</li>`; }).join('')}</ul>` : nada(todos.length ? 'Nadie coincide con esa búsqueda.' : 'Esta lista está vacía.')}`;
 }
 
+function tablaArtistas() {
+  const todos = losArtistas(), yo1 = { n: PROPIO, por: W(1).por }, l = todos.filter(k => k === '0' ? !U.cq || norm(PROPIO).includes(norm(U.cq)) : coincide(G(k)));
+  return `<p class="suave explica">Entran los clientes con estado Sello${R().dinero ? ' y los artistas con proyectos que asume Deities' : ''}. Siguen apareciendo en Clientes.</p>
+  ${l.length ? `<ul class="lista">${l.map(k => { const g = +k ? G(k) : yo1, n = (+k ? suyos(g) : S.pro.filter(p => p.asume === 'Propio')).length, h = `${foto(g, +k ? califDe(g) : '')}<span><b>${esc(nom(g))}</b><i>${esc(+k ? [g.d, g.tel || g.mail || 'Sin contacto'].join(', ') : 'El dueño, como artista')}</i></span><span class="der suave">${cuenta(n, 'proyecto', 'proyectos')}</span>`;
+    return `<li>${+k ? `<button class="persona ancho" data-a="ficha" data-x="${g.id}">${h}${svg(I.der)}</button>` : `<div class="persona ancho">${h}</div>`}${R().caja ? `<div class="acciones ancho">${b('verinv', k, 'Ver inversión', 'enl', `aria-label="Ver la inversión en ${esc(nom(g))}"`)}</div>` : ''}</li>`; }).join('')}</ul>` : nada(todos.length ? 'Nadie coincide con esa búsqueda.' : 'Todavía no hay artistas de Deities.')}`;
+}
+
+/* Documentos de un cliente: se leen de sus proyectos y de los contratos sin proyecto que llevan su nombre. */
+function docsCliente(g) {
+  const l = suyos(g), sin = S.con.map((d, i) => ({ p: null, d, i })).filter(x => veCon(null, x.d) && !x.d[8]?.w && busca(x.d[8]?.n || '') === g);
+  const uno = p => { const ds = docsVe(p), cs = consDe(p); return seccion(esc(p.n), `<span class="acciones">${b('irdocs', p.id, 'Ver proyecto', 'btn ch hueco', `aria-label="Ver los documentos en el proyecto ${esc(p.n)}"`)}${b('dlg', `doc|${p.id}`, 'Agregar documento', 'btn ch hueco', `aria-label="Agregar documento a ${esc(p.n)}"`)}</span>`, '', `${faltaCon(p)}${ds.length || cs.length ? `<ul class="lista">${ds.map(([d, i]) => filaDoc(p, d, i)).join('')}${cs.map(([c, k, i]) => filaCons(p, c, k, i, 1)).join('')}</ul>` : ''}`); };
+  return `<p class="suave">Contratos y papeles de todos sus proyectos. Solo los ven el dueño y el administrativo.${R().dinero ? ' Los comprobantes de pago están en Pagos.' : ''}</p>${l.map(uno).join('')}${sin.length ? seccion('Sin proyecto', '', '', `<ul class="lista">${sin.map(x => filaCon(x, 0)).join('')}</ul>`) : ''}${l.length || sin.length ? '' : nada('Todavía no tiene proyectos ni contratos.')}`;
+}
+
 /* Ficha */
 function ficha() {
-  const g = G(U.per), r = R(), l = suyos(g), a = ayuda(g), d = debe(g), tabs = TABS.filter(x => x !== 'Pagos' || r.dinero), t = tabs.includes(U.ptab) ? U.ptab : 'Resumen', hist = g.h.filter(h => r.dinero || !(/\$/.test(h[2]) || ['Pago', 'Deuda', 'Cortesía', 'Precio'].includes(h[1]))), man = managersDe(g), reg = suma(l.filter(cobra), regalado);
+  const g = G(U.per), r = R(), l = suyos(g), a = ayuda(g), d = debe(g), tabs = TABS.filter(x => x === 'Pagos' ? r.dinero : x === 'Documentos' ? r.docs : true), t = tabs.includes(U.ptab) ? U.ptab : 'Resumen', hist = g.h.filter(h => r.dinero || !(/\$/.test(h[2]) || ['Pago', 'Deuda', 'Cortesía', 'Precio'].includes(h[1]))), man = managersDe(g), reg = suma(l.filter(cobra), regalado);
   const dl = f => `<dl>${f.map(([x, y]) => `<div><dt>${x}</dt><dd>${y ? esc(y) : falta('Por completar')}</dd></div>`).join('')}</dl>`;
   const pro = (p, papel) => { const e = estPro(p); return `<li><button class="deper tinte c-${e}" data-a="abrir" data-x="${p.id}"><b>${esc(p.n)}</b>${svg(I.der)}<span class="est c-${e}">${ico(e)}${esc(frasePro(p))}</span>${barra(pct(p.can), e)}${papel ? `<span class="suave">${esc(papel)}</span>` : r.dinero ? pago(p) : ''}</button></li>`; };
   const T = {
     Resumen: () => `<div class="dos"><div><h2>Datos</h2>${dl([['Nombre', g.n], ['Teléfono', g.tel], ['Correo', g.mail], ['Instagram', g.ig], ['Ciudad', g.ciudad]])}</div>
-      <div><h2>Relación con Deities</h2>${dl([['Listas', Object.keys(UNO).filter(k => g[k]).map(k => UNO[k]).join(', ')], ['Proyectos activos', String(abiertos(l))], ...(man.length ? [['Mánager', juntar(man.map(w => w.n))]] : []), ...(r.dinero ? [['Debe', d ? plata(d) : 'Nada']] : []), ...(reg && r.dinero ? [['Cortesías recibidas', plata(reg)]] : []), ...(g.cli && r.califica ? [['Evaluación', g.ev || 'Sin evaluar']] : []), ['Próxima cita', sesDeGente(g) ? `${mayus(cuando(sesDeGente(g).f))}, ${hora(sesDeGente(g).a)}` : 'Ninguna'], ['Último contacto', ultimo(g)], ...(llegoPor(g) ? [['Llegó por', llegoPor(g)]] : [])])}</div></div>${g.col && r.califica ? `<section><div class="sub"><h2>Como colaborador</h2>${r.aprueba ? b('dlg', `calificar|${g.id}`, 'Calificar') : ''}<p>Solo lo ven el dueño y el administrativo.</p></div>${g.cal.length ? `<ul class="lista">${g.cal.map(c => `<li>${estrella(c.v)}<span class="der suave">${hace(c.f)}</span><span class="ancho">${esc(c.p ? P(c.p)?.n || 'Proyecto anterior' : 'General')}</span>${c.t ? `<span class="suave ancho">${esc(c.t)}</span>` : ''}</li>`).join('')}</ul>` : nada('Todavía no tiene calificaciones.')}</section>` : ''}`,
+      <div><h2>Relación con Deities</h2>${dl([['Listas', Object.keys(UNO).filter(k => g[k]).map(k => UNO[k]).concat(losArtistas().includes(String(g.id)) ? 'Artista Deities' : []).join(', ')], ['Proyectos activos', String(abiertos(l))], ...(man.length ? [['Mánager', juntar(man.map(w => w.n))]] : []), ...(r.dinero ? [['Debe', d ? plata(d) : 'Nada']] : []), ...(reg && r.dinero ? [['Cortesías recibidas', plata(reg)]] : []), ...(g.cli && r.califica ? [['Evaluación', g.ev || 'Sin evaluar']] : []), ['Próxima cita', sesDeGente(g) ? `${mayus(cuando(sesDeGente(g).f))}, ${hora(sesDeGente(g).a)}` : 'Ninguna'], ['Último contacto', ultimo(g)], ...(llegoPor(g) ? [['Llegó por', llegoPor(g)]] : [])])}</div></div>${g.col && r.califica ? `<section><div class="sub"><h2>Como colaborador</h2>${r.aprueba ? b('dlg', `calificar|${g.id}`, 'Calificar') : ''}<p>Solo lo ven el dueño y el administrativo.</p></div>${g.cal.length ? `<ul class="lista">${g.cal.map(c => `<li>${estrella(c.v)}<span class="der suave">${hace(c.f)}</span><span class="ancho">${esc(c.p ? P(c.p)?.n || 'Proyecto anterior' : 'General')}</span>${c.t ? `<span class="suave ancho">${esc(c.t)}</span>` : ''}</li>`).join('')}</ul>` : nada('Todavía no tiene calificaciones.')}</section>` : ''}`,
     Proyectos: () => `<section><div class="sub"><h2>${l.length ? cuenta(l.length, 'proyecto', 'proyectos') : 'Proyectos'}</h2>${r.crea ? b('nuevo', g.id, svg(I.mas) + 'Nuevo proyecto', 'btn ch lleno') : ''}</div>${l.length ? `<ul class="lista">${l.map(p => pro(p)).join('')}</ul>` : nada('Todavía no tiene proyectos propios en el gestor.')}</section>
       ${a.length ? `<section><div class="sub"><h2>Colabora en</h2></div><ul class="lista">${a.map(p => pro(p, p.col.find(c => c[0] === g.id)[1])).join('')}</ul></section>` : ''}
       ${g.ant.length ? `<section><div class="sub"><h2>Antes del gestor</h2></div><ul class="lista">${g.ant.map(x => `<li><b>${esc(x[0])}</b><span class="der">${x[2]}</span><span class="suave">${x[1]}</span><span class="der suave">${hace(x[3])}</span></li>`).join('')}</ul></section>` : ''}`,
     Pagos: () => pagosCliente(g),
+    Documentos: () => docsCliente(g),
     Historial: () => `<section><div class="sub"><h2>Lo que ha pasado</h2></div>${hist.length ? `<ul class="lista">${hist.map(h => `<li><b>${esc(h[1])}</b><span class="der suave">${hace(h[0])}</span><span>${esc(h[2])}</span><span class="der suave">${h[3]}</span></li>`).join('')}</ul>` : nada('Todavía no hay nada anotado.')}</section>`,
     Contactos: () => `<section><div class="sub"><h2>Personas relacionadas</h2>${b('dlg', `contacto|${g.id}`, 'Agregar contacto')}</div>${g.k.length ? `<ul class="lista">${g.k.map(k => `<li><b>${esc(k[0])}</b><span class="der">${esc(k[1])}</span><span class="suave">${esc(k[2]) || 'Sin teléfono'}</span></li>`).join('')}</ul>` : nada('Agrega aquí a su mánager, abogado o quien lo represente.')}</section>`,
   };
@@ -111,7 +129,7 @@ Object.assign(DLG, {
     },
     go(d) {
       const n = d.get('n').trim(), k = d.get('k'); if (!n) throw 'Escribe el nombre.';
-      const g = enLista(persona0(++S.n, n, d.get('a').trim(), d.get('d').trim() || 'Persona', { tel: d.get('tel').trim(), h: [[iso(), 'Ficha', `${UNO[k]} registrado.`, 'Automático']] }), k);
+      const g = enLista(persona0(++S.n, n, d.get('a').trim(), d.get('d').trim() || 'Persona', { tel: d.get('tel').trim(), ...(k === 'sel' ? { e: 'sello' } : {}), h: [[iso(), 'Ficha', `${UNO[k] || 'Artista Deities'} registrado.`, 'Automático']] }), k === 'sel' ? 'cli' : k);
       S.gente.unshift(g); Object.assign(U, { vista: 'ficha', per: g.id, ptab: 'Resumen', sel: 0, lista: Object.keys(LISTAS).find(t => LISTAS[t] === k) }); return ['Persona guardada', 1];
     } }),
   editar: id => { const g = G(id), v = x => `value="${esc(g[x])}"`; return { t: 'Editar ficha', ok: 'Guardar',
@@ -136,6 +154,8 @@ Object.assign(DLG, {
 Object.assign(A, {
   linea: x => { U.linea = x; pintar(); }, estado: x => { U.estado = x; pintar(); }, ptab: x => { U.ptab = x; pintar(); },
   lista: x => { U.lista = x; U.per = 0; pintar(); },
+  verinv: k => { U.fart = k; U.fha = 0; A.fin('Artistas'); },
+  irdocs: x => { A.abrir(x); A.tab('Documentos'); },
   limpiarc: () => { Object.assign(U, { linea: 'Todo', estado: 'todos', cq: '' }); pintar(); },
   verper: x => { U.per = U.per === +x ? 0 : +x; pintar(); $(`.cfila[data-x="${x}"]`)?.focus({ preventScroll: true }); },
   // "ficha|proyecto": si se llega desde un proyecto, abre en Proyectos.

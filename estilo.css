@@ -245,7 +245,7 @@ textarea.campo { height: auto; padding: .7rem 1rem; font: inherit; color: inheri
 .luego { margin-top: 2rem; }
 
 /* Clientes, prospectos y colaboradores */
-.listas { max-width: 32rem; margin-bottom: 1rem; }
+.listas { max-width: 40rem; margin-bottom: 1rem; }
 .lineas { min-width: 17rem; }
 .explica { margin-bottom: .9rem; }
 .estados { display: flex; gap: .15rem; overflow-x: auto; margin: 0 -.25rem 1rem; padding: .25rem; scrollbar-width: none; }
@@ -281,7 +281,7 @@ dt { color: var(--suave); } dd { text-align: right; overflow-wrap: anywhere; min
 .portada h1 { font: 500 clamp(2.75rem, 5.5vw, 4.25rem)/1 var(--serif); letter-spacing: -.03em; overflow-wrap: anywhere; }
 .portada .datos { margin-bottom: 0; }
 .portada .btn { min-height: 2.75rem; padding: 0 1.25rem; font-size: 1rem; }
-.ficha > .tabs { max-width: 32rem; } .ficha > .hoja { max-width: 64rem; }
+.ficha > .tabs { max-width: 42rem; } .ficha > .hoja { max-width: 64rem; }
 .dos { display: grid; gap: 1.75rem 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); align-items: start; }
 .dos h2 { padding-left: 1.1rem; margin-bottom: .6rem; } .hoja dl { padding: .15rem 1.1rem; }
 .falta { color: var(--bronce); }
@@ -302,7 +302,9 @@ dt { color: var(--suave); } dd { text-align: right; overflow-wrap: anywhere; min
   .lineas { width: 100%; }
   .portada { flex-direction: column; text-align: center; margin-bottom: 1.4rem; } .portada .txt { flex: none; width: 100%; }
   .portada .datos, .portada .acciones { justify-content: center; }
-  .ficha > .tabs button { padding: 0; font-size: .8125rem; }
+  /* No caben en una sola fila: van en dos, y el fondo de la elegida lo lleva el botón. */
+  .listas .tabs, .ficha > .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: 1.4rem; } .ficha > .tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .listas .tabs::before, .ficha > .tabs::before { display: none; } .listas .tabs [aria-pressed=true], .ficha > .tabs [aria-pressed=true] { background: var(--pulgar); box-shadow: 0 1px 2px rgb(0 0 0 / .12), 0 3px 10px rgb(0 0 0 / .12); }
   .rapida { inset: auto .5rem .5rem; width: auto; max-height: calc(100svh - 1rem); }
   @starting-style { .rapida { transform: translateY(110%); } }
 }

@@ -83,10 +83,13 @@ function filaDel(p) {
   <span class="sit est c-ok">Entregado ${fechaEnt(p) === iso() ? 'hoy' : `el ${fecha(fechaEnt(p))}`}</span>${a && a !== artista(p) ? `<span class="av suave">A ${esc(a)}</span>` : ''}${R().dinero ? pago(p) : ''}<span class="fin">${R().dinero ? `<span class="etq">${p.asume}</span>` : ''}${svg(I.der)}</span></button></div>`;
 }
 
-/* Documentos y audios del proyecto */
+/* Documentos y audios del proyecto. Las mismas filas salen en la ficha del cliente (docsCliente en clientes.js). */
+const docsVe = p => p.docs.map((d, i) => [d, i]).filter(([d]) => R().dinero || d[0] !== 'Factura'), consDe = p => p.can.flatMap(c => c.cons.map((k, i) => [c, k, i]));
+const faltaCon = p => p.docs.some(d => vale(d) && !delEquipo(d)) ? '' : '<p class="ojo" style="margin-bottom:.7rem">Falta el contrato de este proyecto.</p>';
+const filaDoc = (p, d, i) => `<li><b>${esc(d[1])}</b><span class="der">${esc(d[0])}</span><span class="suave ancho">${mayus(fecha(d[3]))}${d[5] ? `, de ${esc(W(d[5]).n)}` : ''}${d[8]?.w ? `, con ${esc(W(d[8].w).n)}` : ''}</span>${d[0] === 'Contrato' ? estCon(d) : ''}${enlacesDe('doc', p, 0, i)}${botonesCon(p, d, i)}</li>`;
 function tDocumentos(p) {
-  const r = R(), docs = p.docs.map((d, i) => [d, i]).filter(([d]) => r.dinero || d[0] !== 'Factura'), rec = r.dinero ? p.abonos.filter(a => !a.x) : [], cons = p.can.flatMap(c => c.cons.map((k, i) => [c, k, i]));
-  return `<section><div class="sub"><h2>Documentos</h2><span class="acciones">${haceCon() ? b('dlg', `hacercon|${p.id}`, 'Hacer contrato') : ''}${b('dlg', `doc|${p.id}`, 'Agregar documento')}</span><p>Contratos y facturas. El productor no los ve.</p></div>${p.docs.some(d => vale(d) && !delEquipo(d)) ? '' : '<p class="ojo" style="margin-bottom:.7rem">Falta el contrato de este proyecto.</p>'}${docs.length ? `<ul class="lista">${docs.map(([d, i]) => `<li><b>${esc(d[1])}</b><span class="der">${esc(d[0])}</span><span class="suave ancho">${mayus(fecha(d[3]))}${d[5] ? `, de ${esc(W(d[5]).n)}` : ''}${d[8]?.w ? `, con ${esc(W(d[8].w).n)}` : ''}</span>${d[0] === 'Contrato' ? estCon(d) : ''}${enlacesDe('doc', p, 0, i)}${botonesCon(p, d, i)}</li>`).join('')}</ul>` : ''}</section>
+  const r = R(), docs = docsVe(p), rec = r.dinero ? p.abonos.filter(a => !a.x) : [], cons = consDe(p);
+  return `<section><div class="sub"><h2>Documentos</h2><span class="acciones">${haceCon() ? b('dlg', `hacercon|${p.id}`, 'Hacer contrato') : ''}${b('dlg', `doc|${p.id}`, 'Agregar documento')}</span><p>Contratos y facturas. El productor no los ve.</p></div>${faltaCon(p)}${docs.length ? `<ul class="lista">${docs.map(([d, i]) => filaDoc(p, d, i)).join('')}</ul>` : ''}</section>
   ${rec.length ? `<section><div class="sub"><h2>Comprobantes de pago</h2></div><ul class="lista">${rec.map(a => `<li><b>${plata(a.v)}</b><span class="der suave">${fecha(a.f)}</span><span class="enls ancho"><span class="suave">${a.r}</span>${generar(`p|${p.id}|${a.id}`)}</span></li>`).join('')}</ul></section>` : ''}
   ${cons.length ? `<section><div class="sub"><h2>Constancias de entrega</h2></div><ul class="lista">${cons.map(([c, k, i]) => filaCons(p, c, k, i, 1)).join('')}</ul></section>` : ''}`;
 }
