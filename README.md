@@ -16,6 +16,7 @@ Verla: https://david-silvadev.github.io/gestor-demo/
 - `productor.js`: proyectos que crea un productor con sus fases y sin precios, y el historial propio en PDF.
 - `tareas.js`: calendario y árbol de proyecto, meta, tarea y paso, reunión de equipo semanal, tiempos, repeticiones, registro de lo no completado y revisión semanal con estrellas. Las fases de una canción no se copian aquí.
 - `recursos.js`: inventario de equipos con iconos, préstamos y salidas a eventos, reparaciones, espacios, programas y lista de compras. Lo que cuesta dinero vive en Finanzas.
+- `apertura.js` y `apertura.mp4`: video del logo al abrir o recargar. Se puede saltar, y si falla se retira solo.
 - `estilo.css`: apariencia.
 
 Al publicar, sube el número `?v=` en `index.html`.

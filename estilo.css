@@ -576,3 +576,12 @@ dialog .regalo > div .pagoc { margin: 0; } @media (max-width: 30rem) { .regalo >
 .textoc { margin-top: 1rem; padding: 1rem 1.1rem; max-height: 45vh; overflow-y: auto; background: var(--fondo); border-radius: var(--r-campo); white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9375rem; line-height: 1.55; }
 #z-dat { background: var(--fondo); border-radius: var(--r-campo); padding: .15rem 1.1rem; margin-top: 0; } .sub > .acciones { justify-content: flex-end; }
 #n-txt { margin-top: .5rem; } .nota + .acciones.grupos { margin-top: .6rem; }
+
+/* Video de apertura (apertura.js). */
+#apertura { position: fixed; z-index: 100; inset: 0; overflow: hidden; background: #020403; transition: opacity .7s ease-out; }
+#apertura.saliendo { opacity: 0; pointer-events: none; }
+#apertura video { position: absolute; top: 50%; left: 50%; width: max(100vw, 177.8vh); max-width: none; aspect-ratio: 16 / 9; translate: -50% -50%; transition: transform .8s var(--ease); }
+#apertura.saliendo video { transform: scale(1.08); }
+#apertura button { position: absolute; right: max(1rem, env(safe-area-inset-right)); bottom: calc(1rem + env(safe-area-inset-bottom)); min-height: 2.75rem; padding: 0 1.1rem; border-radius: 999px; background: rgb(20 24 24 / .7); color: #f5f0e6; }
+/* En vertical el logo se acerca y los bordes del video se funden con el fondo. */
+@media (orientation: portrait) { #apertura video { width: 290vw; mask-image: linear-gradient(transparent, #000 12% 88%, transparent); } }

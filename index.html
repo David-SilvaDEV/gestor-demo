@@ -11,9 +11,10 @@
   let guardado = null; try { guardado = localStorage.getItem('modo'); } catch {}
   document.documentElement.dataset.modo = guardado || (matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'oscuro');
 </script>
-<link rel="stylesheet" href="estilo.css?v=26">
+<link rel="stylesheet" href="estilo.css?v=27">
 </head>
 <body>
+<script src="apertura.js?v=27" data-video="apertura.mp4"></script>
 
 <section id="acceso">
   <img class="arte" src="contacto.webp" alt="">
@@ -44,17 +45,17 @@
 <div id="aviso" role="status"></div>
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <!-- El número tras ?v= cambia en cada publicación, para que el navegador no mezcle archivos viejos. -->
-<script src="datos.js?v=26"></script>
-<script src="app.js?v=26"></script>
-<script src="clientes.js?v=26"></script>
-<script src="calendario.js?v=26"></script>
-<script src="finanzas.js?v=26"></script>
-<script src="entregas.js?v=26"></script>
-<script src="canciones.js?v=26"></script>
-<script src="trabajadores.js?v=26"></script>
-<script src="contratos.js?v=26"></script>
-<script src="productor.js?v=26"></script>
-<script src="tareas.js?v=26"></script>
-<script src="recursos.js?v=26"></script>
+<script src="datos.js?v=27"></script>
+<script src="app.js?v=27"></script>
+<script src="clientes.js?v=27"></script>
+<script src="calendario.js?v=27"></script>
+<script src="finanzas.js?v=27"></script>
+<script src="entregas.js?v=27"></script>
+<script src="canciones.js?v=27"></script>
+<script src="trabajadores.js?v=27"></script>
+<script src="contratos.js?v=27"></script>
+<script src="productor.js?v=27"></script>
+<script src="tareas.js?v=27"></script>
+<script src="recursos.js?v=27"></script>
 </body>
 </html>
