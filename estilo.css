@@ -17,7 +17,7 @@
   --sombra: 0 24px 70px rgb(0 0 0 / .6);
 }
 [data-modo=claro] {
-  color-scheme: light;
+  color-scheme: only light; /* "only": pide al navegador que no oscurezca la página a la fuerza */
   --fondo: #f3efe7; --panel: #fffdf9; --relleno: #e6dfd2; --pulgar: #fffdf9; --cristal: rgb(255 253 249 / .8);
   --linea: #e6dfd3; --texto: #1c1814; --suave: #625a4d;
   --bronce: #7f5520; --sobre-bronce: #fffdf9;
