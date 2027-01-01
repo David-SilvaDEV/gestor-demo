@@ -24,8 +24,9 @@
   --verde: #22653b; --azul: #245a92; --gris: #625a4d; --rojo: #a1332a; --amar: #7a5c00; --lila: #6244a6;
   --sombra: 0 24px 70px rgb(70 50 20 / .22);
 }
-/* En computador (ratón), el claro es blanco puro. Celular y iPad conservan el tono crema. */
-@media (hover: hover) and (pointer: fine) {
+/* En computador, el claro es blanco puro. Celular y iPad conservan el tono crema.
+   La segunda condición cubre portátiles que se anuncian como táctiles pero también tienen ratón. */
+@media (hover: hover) and (pointer: fine), (any-pointer: fine) and (min-width: 56rem) {
   [data-modo=claro] { --fondo: #fff; --panel: #fff; --relleno: #f2f2f2; --pulgar: #fff; --cristal: rgb(255 255 255 / .88); --linea: #e4e4e4; }
   [data-modo=claro] dialog { --fondo: #f7f7f7; }
   [data-modo=claro] .tinte .etq:not(.urg, [style]) { background: var(--panel); }
